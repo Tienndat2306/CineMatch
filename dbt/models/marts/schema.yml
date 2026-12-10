@@ -1,0 +1,85 @@
+version: 2
+
+models:
+  - name: dim_movie
+    description: "One row per TMDB movie with derived showing_status and IMDb rating."
+    columns:
+      - name: tmdb_id
+        tests:
+          - unique
+          - not_null
+      - name: title
+        tests:
+          - not_null
+      - name: showing_status
+        tests:
+          - not_null
+          - accepted_values:
+              values: ['now_playing', 'upcoming', 'catalog']
+
+  - name: dim_genre
+    description: "Movie genres from TMDB."
+    columns:
+      - name: genre_id
+        tests:
+          - unique
+          - not_null
+      - name: genre_name
+        tests:
+          - not_null
+
+  - name: bridge_movie_genre
+    description: "Many-to-many mapping between movies and genres."
+    columns:
+      - name: tmdb_id
+        tests:
+          - not_null
+          - relationships:
+              to: ref('dim_movie')
+              field: tmdb_id
+      - name: genre_id
+        tests:
+          - not_null
+          - relationships:
+              to: ref('dim_genre')
+              field: genre_id
+
+  - name: bridge_movie_person
+    description: "Directors and top 5 cast per movie."
+    columns:
+      - name: tmdb_id
+        tests:
+          - not_null
+          - relationships:
+              to: ref('dim_movie')
+              field: tmdb_id
+      - name: role
+        tests:
+          - accepted_values:
+              values: ['Director', 'Cast']
+
+  - name: fact_movie_daily_snapshot
+    description: "Daily popularity and rating metrics per movie."
+    columns:
+      - name: tmdb_id
+        tests:
+          - not_null
+      - name: snapshot_date
+        tests:
+          - not_null
+
+  - name: dim_movie_text
+    description: "Concatenated metadata text fields for multilingual embeddings."
+    columns:
+      - name: tmdb_id
+        tests:
+          - unique
+          - not_null
+
+  - name: dim_movie_with_genres
+    description: "Movie dimension enriched with genre_ids array for recommender serving."
+    columns:
+      - name: tmdb_id
+        tests:
+          - unique
+          - not_null

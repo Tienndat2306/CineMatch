@@ -1,0 +1,57 @@
+services:
+  postgres:
+    image: pgvector/pgvector:pg16
+    environment:
+      POSTGRES_USER: cine
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: cinematch
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./sql/00_init.sql:/docker-entrypoint-initdb.d/00_init.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U cine -d cinematch"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  airflow:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.airflow
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      AIRFLOW__CORE__LOAD_EXAMPLES: "false"
+      AIRFLOW__CORE__DAGS_FOLDER: /opt/project/dags
+      PYTHONPATH: /opt/project
+      TMDB_API_TOKEN: ${TMDB_API_TOKEN}
+      PGHOST: postgres
+      PGUSER: cine
+      PGPASSWORD: ${POSTGRES_PASSWORD}
+      PGDATABASE: cinematch
+    ports:
+      - "8080:8080"
+    volumes:
+      - ./:/opt/project
+    command: standalone # Local development only (uses internal SQLite metadata DB)
+
+  api:
+    build:
+      context: .
+      dockerfile: api/Dockerfile
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      PGHOST: postgres
+      PGUSER: cine
+      PGPASSWORD: ${POSTGRES_PASSWORD}
+      PGDATABASE: cinematch
+    ports:
+      - "8000:8000"
+
+volumes:
+  pgdata:

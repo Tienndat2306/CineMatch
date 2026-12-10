@@ -1,0 +1,9 @@
+FROM apache/airflow:2.10.2-python3.11
+
+USER airflow
+
+# Install CPU-only PyTorch first to keep the Airflow image lean
+RUN pip install --no-cache-dir --default-timeout=180 --retries=10 torch --index-url https://download.pytorch.org/whl/cpu
+
+COPY requirements-pipeline.txt /tmp/requirements-pipeline.txt
+RUN pip install --no-cache-dir --default-timeout=180 --retries=10 -r /tmp/requirements-pipeline.txt

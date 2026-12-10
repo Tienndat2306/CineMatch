@@ -1,0 +1,19 @@
+version: 2
+
+sources:
+  - name: bronze
+    schema: bronze
+    loaded_at_field: fetched_at
+    freshness:
+      warn_after: { count: 30, period: hour }
+      error_after: { count: 60, period: hour }
+    tables:
+      - name: tmdb_movie_raw
+      - name: tmdb_tv_raw
+        freshness: null
+      - name: tmdb_list_membership
+      - name: tmdb_genre_raw
+        freshness: null
+      - name: imdb_ratings_raw
+        loaded_at_field: loaded_at
+        freshness: null
