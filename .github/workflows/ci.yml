@@ -19,7 +19,7 @@ jobs:
           pip install --upgrade pip
           pip install pytest fastapi httpx psycopg[binary] numpy scipy scikit-learn pydantic requests
       - name: Run unit tests
-        run: pytest -v tests/
+        run: python -m pytest -v tests/
 
   dbt-parse:
     runs-on: ubuntu-latest
