@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 520 330" role="img" aria-label="CineMatch">
+  <defs>
+    <linearGradient id="r" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FF2A36"/>
+      <stop offset="1" stop-color="#B0000F"/>
+    </linearGradient>
+    <radialGradient id="g" cx=".15" cy=".5" r=".9">
+      <stop offset="0" stop-color="#E50914" stop-opacity=".28"/>
+      <stop offset="1" stop-color="#E50914" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="520" height="330" rx="14" fill="#0A0A0E"/>
+  <rect width="520" height="330" rx="14" fill="url(#g)"/>
+  <g transform="translate(205 24) scale(1.1)">
+    <path d="M76.8 70.9A34 34 0 1 1 76.8 29.1" fill="none" stroke="url(#r)" stroke-width="18"/>
+    <path d="M42 34v32l46-16z" fill="#fff"/>
+  </g>
+  <g transform="translate(27.7 246)">
+    <path d="M4.1 -19.4V-64.6Q4.1 -74.4 9.1 -79.8Q14 -85.2 23.5 -85.2Q33 -85.2 38 -79.8Q43 -74.4 43 -64.6V-55.7H30.5V-65.4Q30.5 -73.2 23.9 -73.2Q17.3 -73.2 17.3 -65.4V-18.5Q17.3 -10.8 23.9 -10.8Q30.5 -10.8 30.5 -18.5V-31.3H43V-19.4Q43 -9.6 38 -4.2Q33 1.2 23.5 1.2Q14 1.2 9.1 -4.2Q4.1 -9.6 4.1 -19.4Z M54.9 -84H68.1V0H54.9Z M81.9 -84H98.5L111.3 -33.7H111.6V-84H123.3V0H109.8L93.9 -61.3H93.7V0H81.9Z M137.2 -84H173.2V-72H150.4V-49.8H168.5V-37.8H150.4V-12H173.2V0H137.2Z" fill="#fff"/>
+    <path d="M196.7 -84H215.6L224 -23.9H224.2L232.6 -84H251.4V0H239V-63.6H238.7L229.1 0H218.1L208.5 -63.6H208.2V0H196.7Z M275.5 -84H293.4L307 0H293.8L291.4 -16.7V-16.4H276.4L274 0H261.8ZM289.9 -27.8 284 -69.4H283.8L278 -27.8Z M327.7 -72H313.9V-84H354.7V-72H340.9V0H327.7Z M364.2 -19.4V-64.6Q364.2 -74.4 369.2 -79.8Q374.2 -85.2 383.7 -85.2Q393.2 -85.2 398.1 -79.8Q403.1 -74.4 403.1 -64.6V-55.7H390.6V-65.4Q390.6 -73.2 384 -73.2Q377.4 -73.2 377.4 -65.4V-18.5Q377.4 -10.8 384 -10.8Q390.6 -10.8 390.6 -18.5V-31.3H403.1V-19.4Q403.1 -9.6 398.1 -4.2Q393.2 1.2 383.7 1.2Q374.2 1.2 369.2 -4.2Q364.2 -9.6 364.2 -19.4Z M415 -84H428.2V-49.8H442.4V-84H455.6V0H442.4V-37.8H428.2V0H415Z" fill="url(#r)"/>
+  </g>
+  <rect x="27.7" y="288" width="15.0" height="9" rx="2.5" fill="#E50914"/>
+  <rect x="55.1" y="288" width="15.0" height="9" rx="2.5" fill="#E50914"/>
+  <rect x="82.4" y="288" width="15.0" height="9" rx="2.5" fill="#E50914"/>
+  <rect x="109.7" y="288" width="15.0" height="9" rx="2.5" fill="#E50914"/>
+  <rect x="137.0" y="288" width="15.0" height="9" rx="2.5" fill="#E50914"/>
+  <rect x="164.4" y="288" width="15.0" height="9" rx="2.5" fill="#E50914"/>
+  <rect x="191.7" y="288" width="15.0" height="9" rx="2.5" fill="#E50914"/>
+  <rect x="219.0" y="288" width="15.0" height="9" rx="2.5" fill="#E50914"/>
+  <rect x="246.3" y="288" width="15.0" height="9" rx="2.5" fill="#E50914"/>
+  <rect x="273.7" y="288" width="15.0" height="9" rx="2.5" fill="#E50914"/>
+  <rect x="301.0" y="288" width="15.0" height="9" rx="2.5" fill="#E50914"/>
+  <rect x="328.3" y="288" width="15.0" height="9" rx="2.5" fill="#E50914"/>
+  <rect x="355.6" y="288" width="15.0" height="9" rx="2.5" fill="#E50914"/>
+  <rect x="383.0" y="288" width="15.0" height="9" rx="2.5" fill="#E50914"/>
+  <rect x="410.3" y="288" width="15.0" height="9" rx="2.5" fill="#E50914"/>
+  <rect x="437.6" y="288" width="15.0" height="9" rx="2.5" fill="#E50914"/>
+  <rect x="464.9" y="288" width="15.0" height="9" rx="2.5" fill="#E50914"/>
+</svg>

@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" role="img" aria-label="CineMatch">
+  <defs>
+    <linearGradient id="r" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FF2A36"/>
+      <stop offset="1" stop-color="#B0000F"/>
+    </linearGradient>
+  </defs>
+  <rect width="100" height="100" rx="20" fill="#0A0A0E"/>
+  <g transform="translate(3 0)">
+    <path d="M76.8 70.9A34 34 0 1 1 76.8 29.1" fill="none" stroke="url(#r)" stroke-width="18"/>
+    <path d="M42 34v32l46-16z" fill="#fff"/>
+  </g>
+</svg>

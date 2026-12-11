@@ -10,6 +10,15 @@ def test_profile_vector_is_unit_norm():
     assert np.allclose(p, [np.sqrt(0.5), np.sqrt(0.5), 0.0], atol=1e-6)
 
 
+def test_profile_vector_moves_away_from_disliked():
+    fav = np.array([[1.0, 0.0, 0.0]], dtype=np.float32)
+    disliked = np.array([[0.0, 1.0, 0.0]], dtype=np.float32)
+    p = profile_vector(fav, disliked_embeddings=disliked, neg_weight=0.25)
+    assert np.isclose(np.linalg.norm(p), 1.0, atol=1e-6)
+    assert float(p @ disliked[0]) < 0.0
+    assert float(p @ fav[0]) > 0.9
+
+
 def test_parse_pgvector():
     v = parse_pgvector("[0.1, -0.2, 0.3]")
     assert v.shape == (3,)

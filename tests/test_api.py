@@ -5,7 +5,7 @@ import pytest
 fastapi = pytest.importorskip("fastapi")
 psycopg = pytest.importorskip("psycopg")
 
-from api.main import build_watch_links, format_movie_card, localize_genre  # noqa: E402
+from api.main import build_release_schedule, build_watch_links, format_movie_card, localize_genre  # noqa: E402
 
 
 def test_localize_genre_vi_and_en():
@@ -46,3 +46,62 @@ def test_build_watch_links_for_movie_and_tv():
     assert movie_links[0]["url"] == "https://www.themoviedb.org/movie/27205/watch?locale=VN"
     assert tv_links[0]["url"] == "https://www.themoviedb.org/tv/1396/watch?locale=VN"
     assert any(l["name"] == "IMDb" and "tt0903747" in l["url"] for l in tv_links)
+
+
+def test_build_release_schedule_us_origin():
+    sched = build_release_schedule(date(2026, 12, 25), origin_country="US", lang="vi")
+    assert sched is not None
+    assert sched["original_date"] == "2026-12-25"
+    assert sched["origin_country"] == "US"
+    assert sched["origin_timezone"] == "America/New_York"
+
+    zones = {z["timezone"]: z for z in sched["zones"]}
+    assert zones["America/New_York"]["is_origin"] is True
+    assert zones["America/New_York"]["date"] == "2026-12-25"
+    assert zones["America/New_York"]["time"] == "00:00"
+    assert zones["Asia/Ho_Chi_Minh"]["date"] == "2026-12-25"
+    assert zones["Asia/Ho_Chi_Minh"]["time"] == "12:00"
+    assert zones["America/Los_Angeles"]["date"] == "2026-12-24"
+    assert zones["America/Los_Angeles"]["time"] == "21:00"
+    assert zones["America/Los_Angeles"]["day_diff"] == -1
+
+
+def test_build_release_schedule_jp_origin_and_lang_fallback():
+    jp = build_release_schedule(date(2026, 12, 25), origin_country="JP", lang="en")
+    assert jp is not None
+    zones = {z["timezone"]: z for z in jp["zones"]}
+    assert zones["Asia/Tokyo"]["is_origin"] is True
+    assert zones["Asia/Ho_Chi_Minh"]["date"] == "2026-12-24"
+    assert zones["Asia/Ho_Chi_Minh"]["time"] == "22:00"
+    assert zones["Asia/Ho_Chi_Minh"]["day_diff"] == -1
+
+    kr = build_release_schedule("2026-12-25", origin_country=None, original_language="ko", lang="vi")
+    assert kr is not None
+    assert kr["origin_country"] == "KR"
+    assert kr["origin_timezone"] == "Asia/Seoul"
+    assert any(z["timezone"] == "Asia/Seoul" and z["is_origin"] for z in kr["zones"])
+
+    assert build_release_schedule(None) is None
+
+
+def test_build_release_schedule_with_regional_tmdb_dates():
+    tmdb_results = [
+        {"iso_3166_1": "US", "release_dates": [{"release_date": "2026-12-14T00:00:00.000Z", "type": 1}, {"release_date": "2026-12-18T00:00:00.000Z", "type": 3}]},
+        {"iso_3166_1": "FR", "release_dates": [{"release_date": "2026-12-16T00:00:00.000Z", "type": 3}]},
+        {"iso_3166_1": "VN", "release_dates": [{"release_date": "2026-12-18T00:00:00.000Z", "type": 3}]},
+        {"iso_3166_1": "SG", "release_dates": [{"release_date": "2026-12-17T00:00:00.000Z", "type": 3}]},
+    ]
+    sched = build_release_schedule(
+        date(2026, 12, 16),
+        origin_country="US",
+        release_dates_results=tmdb_results,
+        lang="vi",
+    )
+    assert sched is not None
+    reg = {r["country"]: r for r in sched["regional_releases"]}
+    assert sched["regional_releases"][0]["country"] == "VN"
+    assert reg["VN"]["date"] == "2026-12-18"
+    assert reg["VN"]["day_diff"] == 2
+    assert reg["US"]["date"] == "2026-12-18"
+    assert reg["SG"]["date"] == "2026-12-17"
+    assert reg["FR"]["date"] == "2026-12-16"

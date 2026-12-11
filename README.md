@@ -22,10 +22,10 @@
 ### Explore — Full-Catalog Search & Multi-Faceted Filtering (Title, Genres, Actors/Directors, Media Type, Sort)
 ![CineMatch Explore](docs/screenshots/explore.png)
 
-### Movie & TV Detail — Ratings, Clickable Genres/Cast, Official Watch Links & Similar Titles
+### Movie & TV Detail — Ratings, Regional Release Timezones, Clickable Genres/Cast, Official Watch Links & Similar Titles
 ![CineMatch Detail](docs/screenshots/detail.png)
 
-### For You — Automatic Personalized Recommendations (Genres + Favorite Actors/Directors + Library)
+### For You — Automatic Personalized Recommendations (Genres + Favorite Actors/Directors + Library + Live Feedback)
 ![CineMatch For You](docs/screenshots/for_you.png)
 
 ---
@@ -37,19 +37,22 @@
 - **Automated Orchestration (Apache Airflow 2.10)**:
   - `tmdb_daily`: Daily ingestion of `now_playing`, `upcoming`, and `popular` movies with payload hashing, Pydantic validation, quarantine (`bronze.rejected_records`), `dbt build`, incremental embedding, and `dbt source freshness`.
   - `weekly_refs`: Weekly refresh of TMDB genres, IMDb ratings (`1.74M` rows), and airing/popular TV series.
-- **Resumable Backfill Pipelines**: Checkpointed batch jobs (`pipelines/backfill_movies.py`, `pipelines/backfill_tv.py`) supporting safe restarts and throughput telemetry in `ops.pipeline_run`.
+- **Resumable Backfill & Poster Refresh Pipelines**: Checkpointed batch jobs (`pipelines/backfill_movies.py`, `pipelines/backfill_tv.py`, `pipelines/refresh_original_posters.py`) supporting safe restarts, **original-language official posters** (via TMDB `images`), **per-country theatrical release dates** (`release_dates`), and throughput telemetry in `ops.pipeline_run`.
 - **Analytics Engineering (dbt)**: 12 models, 1 SCD Type 2 snapshot (`snapshots.snap_movie_status`), 22 automated data tests (`unique`, `not_null`, `relationships`, `accepted_values`, plausible release dates), and source freshness checks.
 
 ### Recommender System & Offline Evaluation
 - **Multilingual Semantic Embeddings**: `paraphrase-multilingual-MiniLM-L12-v2` (384-dim) indexed with `pgvector` HNSW, computed incrementally via SHA-256 `text_hash`.
 - **Hybrid Retrieval + MMR Diversity**: Combines `pgvector` content similarity, MovieLens Item-Item Collaborative Filtering (`gold.item_neighbors`), favorite genre overlap, favorite actor/director boosting, and Maximal Marginal Relevance (MMR) re-ranking.
+- **Real-Time Like / Dislike Feedback Loop**: Disliking a recommended title immediately removes it from **For You** (strictly isolated from Home, Explore, Search, Library, and Similar Titles) and shifts the user's `profile_vector` away from disliked embeddings (`neg_weight = 0.25`); liking boosts similar items (`+0.08`) and works in both warm and cold-start sessions.
 - **Session-Based A/B Routing & Telemetry**: Deterministic split (`hybrid_v1` vs `content_v1`) with anonymous impression and feedback logging (`like`, `dislike`, `open_trailer`) linked by `request_id`.
 - **Reproducible Offline Benchmark**: Temporal 80/20 split on MovieLens (`seed=42`) with bootstrap 95% confidence intervals and a 20% held-out cold-item experiment.
 
 ### Web Application
-- **Bilingual (EN / VI)**: Instant switch translating both UI labels and movie/TV metadata (`?lang=en|vi`).
-- **Full-Catalog Explore & Search**: Dedicated **Explore** tab to filter all **1,065** titles (**815** movies + **250** TV series) by title, media type, genres, actors/directors, and sort order (IMDb rating, newest, most popular), plus clickable genre tags directly from any Movie/TV detail page.
-- **Zero-Account Personalization**: Persistent **Favorites / Watchlist / Watched** library, **Favorite Genres**, **Favorite Actors & Directors**, and a cross-device **Sync Code** — zero PII collected.
+- **Custom Vector Brand Identity**: Custom SVG logo (`api/static/logo.svg`) in the header and icon mark (`api/static/logo-mark.svg`) across the browser favicon, left navigation rail, and poster emblems.
+- **Bilingual (EN / VI)**: Instant switch translating both UI labels and movie/TV metadata (`?lang=en|vi`), paired with **original-language official posters** (no localized text overlays).
+- **Multi-Region & Multi-Timezone Release Schedule**: Upcoming titles retain their original earliest release date on outer poster badges, while the Detail page displays official per-country theatrical release dates and IANA timezones (with automatic DST, UTC offsets, day-shift badges, and browser timezone detection via `Intl.DateTimeFormat`).
+- **Full-Catalog Explore & Search**: Dedicated **Explore** tab to filter all **2,370** titles (**1,770** movies + **600** TV series) by title, media type, genres, actors/directors, and sort order (IMDb rating, newest, most popular), plus clickable genre tags directly from any Movie/TV detail page.
+- **Zero-Account Personalization**: Persistent **Favorites / Watchlist / Watched** library, **Favorite Genres**, **Favorite Actors & Directors**, instant **Dislike** dismissal on recommendations, and a cross-device **Sync Code** — zero PII collected.
 
 ---
 
@@ -94,7 +97,8 @@ Full architectural rationale and operational runbooks are documented in [docs/AR
 ### Warehouse & Serving Performance
 | Metric | Measured Value |
 |---|---|
-| Embedded Catalog Size | **1,065** titles (**815** movies + **250** TV series) |
+| Embedded Catalog Size | **2,370** titles (**1,770** movies · **600** TV series — 100% embedded) |
+| Live Theatrical Lists | **29** Now Playing · **55** Upcoming (with per-country release schedules) |
 | IMDb Ratings / MovieLens Ratings | **1,741,628** / **100,836** rows |
 | Item-CF Neighbor Graph | **3,371** items · **168,550** cosine edges |
 | dbt Build & Data Quality | **35/35** passing (`22` data tests + SCD Type 2 + freshness) |
@@ -126,7 +130,7 @@ cinematch/
 ├── dags/                         # Airflow DAGs (tmdb_daily, weekly_refs)
 ├── dbt/                          # Staging views, Gold marts, SCD2 snapshot, 22 tests
 ├── recsys/                       # Content, Item-CF, Hybrid, MMR & offline eval suite
-├── api/                          # FastAPI service + Netflix-style bilingual web UI
+├── api/                          # FastAPI service + Netflix-style bilingual web UI & SVG logos
 ├── docs/                         # Architecture, Evaluation, Licenses, Runbook, Deploy, Screenshots
 └── tests/                        # Unit tests for Bronze, RecSys, Metrics & API helpers
 ```

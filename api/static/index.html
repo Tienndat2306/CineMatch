@@ -4,6 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>CineMatch — Khám phá &amp; Gợi ý phim thông minh</title>
+  <link rel="icon" type="image/svg+xml" href="/static/logo-mark.svg" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=Oswald:wght@600;700&display=swap" rel="stylesheet" />
@@ -68,14 +69,27 @@
       z-index: 50;
     }
     .brand-mark {
-      font-family: var(--font-display);
-      font-weight: 700;
-      font-size: 2rem;
-      color: var(--red);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 42px;
+      height: 42px;
+      border-radius: 10px;
+      overflow: hidden;
       text-decoration: none;
-      margin-bottom: 34px;
-      line-height: 1;
-      letter-spacing: -0.02em;
+      margin-bottom: 30px;
+      border: 1px solid rgba(229, 9, 20, 0.35);
+      box-shadow: 0 4px 14px rgba(229, 9, 20, 0.22);
+      transition: transform 0.18s ease, box-shadow 0.18s ease;
+    }
+    .brand-mark:hover {
+      transform: scale(1.06);
+      box-shadow: 0 6px 20px rgba(229, 9, 20, 0.4);
+    }
+    .brand-mark img {
+      width: 100%;
+      height: 100%;
+      display: block;
     }
     .rail-nav {
       display: flex;
@@ -206,15 +220,21 @@
       gap: 24px;
     }
     .brand-title {
-      font-family: var(--font-display);
       margin: 0;
-      font-size: 1.75rem;
-      font-weight: 700;
-      letter-spacing: 0.06em;
-      text-transform: uppercase;
+      display: inline-flex;
+      align-items: center;
       cursor: pointer;
     }
-    .brand-title span { color: var(--red); }
+    .brand-logo {
+      height: 48px;
+      width: auto;
+      display: block;
+      border-radius: 8px;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.55);
+      transition: transform 0.18s ease;
+    }
+    .brand-title:hover .brand-logo { transform: scale(1.03); }
 
     .top-tabs {
       display: flex;
@@ -399,13 +419,15 @@
       gap: 6px;
     }
     .c-emblem {
-      font-family: var(--font-display);
-      font-weight: 700;
-      font-size: 1.15rem;
-      color: var(--red);
-      text-shadow: 0 2px 6px rgba(0, 0, 0, 0.9);
-      line-height: 1;
+      display: inline-flex;
+      width: 22px;
+      height: 22px;
+      border-radius: 5px;
+      overflow: hidden;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.85);
+      flex-shrink: 0;
     }
+    .c-emblem img { width: 100%; height: 100%; display: block; }
     .status-pill {
       padding: 3px 7px;
       border-radius: 4px;
@@ -727,6 +749,114 @@
       border-radius: 4px;
     }
 
+    /* Multi-timezone Release Schedule (Detail Page) */
+    .release-tz-box {
+      background: rgba(0, 0, 0, 0.52);
+      border: 1px solid rgba(245, 158, 11, 0.35);
+      border-radius: 12px;
+      padding: 14px 16px;
+      margin-bottom: 20px;
+    }
+    .release-tz-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+    .release-tz-title {
+      font-size: 0.82rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: #fbbf24;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .release-tz-origin-note {
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+    .release-tz-local {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+      background: rgba(245, 158, 11, 0.14);
+      border: 1px solid rgba(245, 158, 11, 0.4);
+      border-radius: 8px;
+      padding: 8px 12px;
+      margin-bottom: 12px;
+      font-size: 0.84rem;
+    }
+    .release-tz-local strong { color: #fde68a; }
+    .release-tz-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+      gap: 8px;
+    }
+    .release-tz-card {
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+    .release-tz-card.is-origin {
+      border-color: rgba(245, 158, 11, 0.55);
+      background: rgba(245, 158, 11, 0.08);
+    }
+    .tz-region {
+      font-size: 0.76rem;
+      font-weight: 600;
+      color: #e5e7eb;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+    .tz-offset {
+      font-size: 0.68rem;
+      color: var(--muted);
+      font-weight: 500;
+    }
+    .tz-datetime {
+      font-size: 0.86rem;
+      font-weight: 700;
+      color: #fff;
+      display: flex;
+      align-items: baseline;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .tz-time {
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: #93c5fd;
+    }
+    .tz-badge-origin {
+      font-size: 0.64rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      padding: 1px 5px;
+      border-radius: 4px;
+      background: rgba(245, 158, 11, 0.25);
+      color: #fcd34d;
+    }
+    .tz-day-shift {
+      font-size: 0.66rem;
+      font-weight: 700;
+      padding: 1px 5px;
+      border-radius: 4px;
+      background: rgba(59, 130, 246, 0.22);
+      color: #93c5fd;
+    }
+
     /* Empty / Onboarding Box */
     .empty-box {
       background: var(--bg-elevated);
@@ -851,7 +981,9 @@
 
   <!-- Left Slim Netflix Navigation Rail -->
   <aside class="side-rail" aria-label="Main navigation">
-    <a href="#home" class="brand-mark" aria-label="CineMatch">C</a>
+    <a href="#home" class="brand-mark" aria-label="CineMatch">
+      <img src="/static/logo-mark.svg" alt="CineMatch" />
+    </a>
     <nav class="rail-nav">
       <button class="rail-btn active" data-nav="home" id="railHome" data-tooltip="Trang chủ" aria-label="Home">
         <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
@@ -878,7 +1010,9 @@
     <!-- Persistent Top Bar -->
     <header class="topbar">
       <div class="brand-lockup">
-        <h1 class="brand-title" id="brandHome">CINE<span>MATCH</span></h1>
+        <h1 class="brand-title" id="brandHome" aria-label="CineMatch">
+          <img src="/static/logo.svg" alt="CineMatch" class="brand-logo" />
+        </h1>
         <nav class="top-tabs" aria-label="Tabs">
           <button class="top-tab active" data-nav="home" data-i18n="nav_home">Trang chủ</button>
           <button class="top-tab" data-nav="explore" data-i18n="nav_explore">Khám phá</button>
@@ -1213,8 +1347,14 @@
         detail_similar: "PHIM TƯƠNG TỰ DÀNH CHO BẠN",
         detail_min: "phút",
         detail_votes: "lượt đánh giá",
+        detail_tz_title: "Lịch khởi chiếu theo quốc gia & múi giờ",
+        detail_tz_origin_prefix: "Ngày gốc (sớm nhất)",
+        detail_tz_origin_badge: "Gốc",
+        detail_tz_your_time: "Khu vực của bạn",
+        detail_tz_day_diff: (d) => (d > 0 ? `+${d} ngày` : `${d} ngày`),
         toast_saved: "Đã cập nhật thư viện — tab Dành cho bạn đã sẵn sàng!",
-        toast_feedback: "Đã ghi nhận phản hồi của bạn!",
+        toast_feedback: "Đã ghi nhận — ưu tiên gợi ý phim tương tự!",
+        toast_disliked: "Đã ẩn phim này khỏi danh sách gợi ý!",
         footer_note: "Dự án cá nhân phi thương mại · Phiên ẩn danh, không lưu dữ liệu cá nhân.",
         ops_total: "Tổng số phim",
         ops_embedded: "Phim đã nhúng vector",
@@ -1308,8 +1448,14 @@
         detail_similar: "SIMILAR MOVIES YOU MAY LIKE",
         detail_min: "min",
         detail_votes: "votes",
+        detail_tz_title: "Release Dates by Country & Timezone",
+        detail_tz_origin_prefix: "Original (earliest)",
+        detail_tz_origin_badge: "Origin",
+        detail_tz_your_time: "Your region",
+        detail_tz_day_diff: (d) => (d > 0 ? `+${d}d` : `${d}d`),
         toast_saved: "Library updated — For You recommendations refreshed!",
-        toast_feedback: "Feedback recorded!",
+        toast_feedback: "Liked — prioritizing similar recommendations!",
+        toast_disliked: "Hidden from your recommendations!",
         footer_note: "Personal non-commercial project · Anonymous session, zero PII collected.",
         ops_total: "Total Movies",
         ops_embedded: "Embedded Vectors",
@@ -1493,6 +1639,11 @@
           position,
         }),
       });
+      if (eventType === "dislike") {
+        showToast(t("toast_disliked"));
+        await loadForYou();
+        return;
+      }
       if (btnEl) btnEl.classList.add("voted");
       showToast(t("toast_feedback"));
     }
@@ -1519,7 +1670,7 @@
 
       const fbHtml = isRec ? `
         <div class="card-feedback">
-          <button type="button" class="fb-btn like-btn" aria-label="Like">
+          <button type="button" class="fb-btn like-btn ${m.liked ? "voted" : ""}" aria-label="Like">
             <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 10v12"/><path d="M15 5.88 14 10h5.83a2 2 0 0 1 1.92 2.56l-2.33 8A2 2 0 0 1 17.5 22H4a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2h2.76a2 2 0 0 0 1.79-1.11L12 2h0a3.13 3.13 0 0 1 3 3.88Z"/></svg>
           </button>
           <button type="button" class="fb-btn dislike-btn" aria-label="Dislike">
@@ -1532,7 +1683,7 @@
         <img src="${m.poster_url || ""}" alt="${m.title}" loading="lazy" />
         <div class="poster-scrim">
           <div class="card-top">
-            <span class="c-emblem">C</span>
+            <span class="c-emblem"><img src="/static/logo-mark.svg" alt="" /></span>
             ${badgeHtml}
           </div>
           <div class="card-bottom">
@@ -1641,6 +1792,125 @@
       watBtn.classList.toggle("active-watched", libraryState.watched.has(tmdbId));
     }
 
+    function formatDisplayDate(isoDate) {
+      if (!isoDate || isoDate.length < 10) return isoDate || "";
+      const [y, m, d] = isoDate.slice(0, 10).split("-");
+      return lang === "vi" ? `${d}/${m}/${y}` : `${y}-${m}-${d}`;
+    }
+
+    function renderReleaseScheduleHtml(m) {
+      const sched = m.release_schedule;
+      if (!sched) return "";
+      const todayIso = new Date().toISOString().slice(0, 10);
+      const isUpcoming = m.showing_status === "upcoming" || (m.release_date && m.release_date >= todayIso);
+      if (!isUpcoming) return "";
+
+      const regional = sched.regional_releases || [];
+      let userTz = "";
+      try { userTz = Intl.DateTimeFormat().resolvedOptions().timeZone || ""; } catch {}
+
+      if (regional.length) {
+        const matched = regional.find(r => r.timezone === userTz) || regional.find(r => r.is_vietnam) || regional[0];
+        const localRowHtml = matched ? `
+          <div class="release-tz-local">
+            <span>${t("detail_tz_your_time")} — <strong>${matched.label}</strong> (${matched.offset})</span>
+            <strong>${formatDisplayDate(matched.date)}</strong>
+          </div>
+        ` : "";
+
+        const cardsHtml = regional.map(r => {
+          const shiftBadge = r.day_diff !== 0
+            ? `<span class="tz-day-shift">${I18N[lang].detail_tz_day_diff(r.day_diff)}</span>`
+            : "";
+          const isHighlight = matched && r.country === matched.country;
+          return `
+            <div class="release-tz-card ${isHighlight ? "is-origin" : ""}">
+              <div class="tz-region">
+                <span>${r.label} (${r.country})</span>
+                <span class="tz-offset">${r.offset}</span>
+              </div>
+              <div class="tz-datetime">
+                <span>${formatDisplayDate(r.date)}</span>
+                ${shiftBadge}
+              </div>
+              <span class="tz-offset">${r.timezone}</span>
+            </div>
+          `;
+        }).join("");
+
+        return `
+          <div class="release-tz-box">
+            <div class="release-tz-head">
+              <span class="release-tz-title">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+                ${t("detail_tz_title")}
+              </span>
+              <span class="release-tz-origin-note">${t("detail_tz_origin_prefix")}: ${formatDisplayDate(sched.original_date)}</span>
+            </div>
+            ${localRowHtml}
+            <div class="release-tz-grid">${cardsHtml}</div>
+          </div>
+        `;
+      }
+
+      if (!sched.zones || !sched.zones.length) return "";
+      let localRowHtml = "";
+      try {
+        if (userTz && sched.release_at_utc) {
+          const dt = new Date(sched.release_at_utc);
+          const localStr = new Intl.DateTimeFormat(lang === "vi" ? "vi-VN" : "en-US", {
+            timeZone: userTz,
+            year: "numeric",
+            month: "2-digit",
+            day: "2-digit",
+            hour: "2-digit",
+            minute: "2-digit",
+            hour12: false,
+          }).format(dt);
+          localRowHtml = `
+            <div class="release-tz-local">
+              <span>${t("detail_tz_your_time")} (<strong>${userTz}</strong>)</span>
+              <strong>${localStr}</strong>
+            </div>
+          `;
+        }
+      } catch {}
+
+      const cardsHtml = sched.zones.map(z => {
+        const shiftBadge = z.day_diff !== 0
+          ? `<span class="tz-day-shift">${I18N[lang].detail_tz_day_diff(z.day_diff)}</span>`
+          : "";
+        return `
+          <div class="release-tz-card ${z.is_origin ? "is-origin" : ""}">
+            <div class="tz-region">
+              <span>${z.label}</span>
+              ${z.is_origin ? `<span class="tz-badge-origin">${t("detail_tz_origin_badge")}</span>` : `<span class="tz-offset">${z.offset}</span>`}
+            </div>
+            <div class="tz-datetime">
+              <span>${formatDisplayDate(z.date)}</span>
+              <span class="tz-time">${z.time}</span>
+              ${shiftBadge}
+            </div>
+            ${z.is_origin ? `<span class="tz-offset">${z.offset} · ${z.timezone}</span>` : ""}
+          </div>
+        `;
+      }).join("");
+
+      return `
+        <div class="release-tz-box">
+          <div class="release-tz-head">
+            <span class="release-tz-title">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+              ${t("detail_tz_title")}
+            </span>
+            <span class="release-tz-origin-note">${t("detail_tz_origin_prefix")}: ${formatDisplayDate(sched.original_date)} · ${sched.origin_label} (${sched.origin_offset})</span>
+          </div>
+          ${localRowHtml}
+          <div class="release-tz-grid">${cardsHtml}</div>
+        </div>
+      `;
+    }
+
     async function loadMovieDetail(tmdbId) {
       currentMovieId = tmdbId;
       const container = document.getElementById("detailContent");
@@ -1682,6 +1952,8 @@
                 ${m.media_type === "tv" && m.number_of_seasons ? `<span>· ${m.number_of_seasons} ${t("detail_seasons")}${m.number_of_episodes ? ` · ${m.number_of_episodes} ${t("detail_episodes")}` : ""}</span>` : ""}
                 ${m.runtime_min ? `<span>· ${m.runtime_min} ${t("detail_min")}</span>` : ""}
               </div>
+
+              ${renderReleaseScheduleHtml(m)}
 
               <div class="score-cards">
                 <div class="score-box">

@@ -1,10 +1,14 @@
+import json
 import os
 import time
 from collections import defaultdict, deque
+from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 from typing import Literal
 from urllib.parse import quote_plus
+from urllib.request import Request as UrlRequest, urlopen
 from uuid import UUID, uuid4
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 import psycopg
 from fastapi import FastAPI, HTTPException, Query, Request
@@ -107,6 +111,237 @@ def localize_genre(genre_id: int, genre_name_vi: str, lang: str = "vi") -> str:
     if lang == "en":
         return GENRE_NAMES_EN.get(int(genre_id), genre_name_vi)
     return genre_name_vi
+
+
+# Country code -> (IANA timezone, fallback UTC offset hours, vi label, en label)
+COUNTRY_TZ_MAP: dict[str, tuple[str, float, str, str]] = {
+    "VN": ("Asia/Ho_Chi_Minh", 7.0, "Việt Nam", "Vietnam"),
+    "US": ("America/New_York", -5.0, "Mỹ (Bờ Đông)", "US (Eastern)"),
+    "CA": ("America/Toronto", -5.0, "Canada", "Canada"),
+    "GB": ("Europe/London", 0.0, "Anh", "United Kingdom"),
+    "FR": ("Europe/Paris", 1.0, "Pháp", "France"),
+    "DE": ("Europe/Berlin", 1.0, "Đức", "Germany"),
+    "ES": ("Europe/Madrid", 1.0, "Tây Ban Nha", "Spain"),
+    "IT": ("Europe/Rome", 1.0, "Ý", "Italy"),
+    "JP": ("Asia/Tokyo", 9.0, "Nhật Bản", "Japan"),
+    "KR": ("Asia/Seoul", 9.0, "Hàn Quốc", "South Korea"),
+    "CN": ("Asia/Shanghai", 8.0, "Trung Quốc", "China"),
+    "TW": ("Asia/Taipei", 8.0, "Đài Loan", "Taiwan"),
+    "HK": ("Asia/Hong_Kong", 8.0, "Hồng Kông", "Hong Kong"),
+    "SG": ("Asia/Singapore", 8.0, "Singapore", "Singapore"),
+    "TH": ("Asia/Bangkok", 7.0, "Thái Lan", "Thailand"),
+    "ID": ("Asia/Jakarta", 7.0, "Indonesia", "Indonesia"),
+    "PH": ("Asia/Manila", 8.0, "Philippines", "Philippines"),
+    "MY": ("Asia/Kuala_Lumpur", 8.0, "Malaysia", "Malaysia"),
+    "IN": ("Asia/Kolkata", 5.5, "Ấn Độ", "India"),
+    "AU": ("Australia/Sydney", 10.0, "Úc", "Australia"),
+    "NZ": ("Pacific/Auckland", 12.0, "New Zealand", "New Zealand"),
+    "BR": ("America/Sao_Paulo", -3.0, "Brazil", "Brazil"),
+    "MX": ("America/Mexico_City", -6.0, "Mexico", "Mexico"),
+    "RU": ("Europe/Moscow", 3.0, "Nga", "Russia"),
+}
+
+LANG_TO_COUNTRY: dict[str, str] = {
+    "vi": "VN",
+    "en": "US",
+    "ja": "JP",
+    "ko": "KR",
+    "zh": "CN",
+    "cn": "HK",
+    "th": "TH",
+    "fr": "FR",
+    "de": "DE",
+    "es": "ES",
+    "it": "IT",
+    "hi": "IN",
+    "pt": "BR",
+    "ru": "RU",
+    "id": "ID",
+}
+
+DISPLAY_TIMEZONES: list[tuple[str, float, str, str]] = [
+    ("Asia/Ho_Chi_Minh", 7.0, "Việt Nam", "Vietnam"),
+    ("America/New_York", -5.0, "Mỹ (Bờ Đông - ET)", "US Eastern (ET)"),
+    ("America/Los_Angeles", -8.0, "Mỹ (Bờ Tây - PT)", "US Pacific (PT)"),
+    ("Europe/London", 0.0, "Anh (London)", "UK (London)"),
+    ("Europe/Paris", 1.0, "Châu Âu (Paris)", "Europe (Paris)"),
+    ("Asia/Singapore", 8.0, "Singapore / TQ", "Singapore / China"),
+    ("Asia/Tokyo", 9.0, "Nhật Bản / Hàn Quốc", "Japan / Korea"),
+    ("Australia/Sydney", 10.0, "Úc (Sydney)", "Australia (Sydney)"),
+]
+
+
+def _resolve_tz(iana_name: str, fallback_offset_hours: float):
+    try:
+        return ZoneInfo(iana_name)
+    except (ZoneInfoNotFoundError, Exception):
+        return timezone(timedelta(hours=fallback_offset_hours))
+
+
+def _format_utc_offset(dt: datetime) -> str:
+    offset = dt.utcoffset() or timedelta(0)
+    total_minutes = int(offset.total_seconds() // 60)
+    sign = "+" if total_minutes >= 0 else "-"
+    abs_min = abs(total_minutes)
+    hours, mins = divmod(abs_min, 60)
+    return f"UTC{sign}{hours}:{mins:02d}" if mins else f"UTC{sign}{hours}"
+
+
+_RELEASE_DATES_CACHE: dict[int, tuple[float, list[dict]]] = {}
+_RELEASE_DATES_TTL_SEC = 6 * 3600
+
+# Priority order for displaying regional release dates
+REGIONAL_PRIORITY_COUNTRIES: list[str] = [
+    "VN", "US", "GB", "FR", "DE", "SG", "TH", "JP", "KR", "AU", "CA", "TW", "HK", "CN", "IN", "ES", "IT", "BR", "MX",
+]
+
+# TMDB release type priority: 3=Theatrical, 2=Theatrical (limited), 4=Digital, 5=Physical, 6=TV, 1=Premiere
+_RELEASE_TYPE_PRIORITY: dict[int, int] = {3: 0, 2: 1, 4: 2, 5: 3, 6: 4, 1: 5}
+
+
+def _fetch_tmdb_release_dates(source_tmdb_id: int) -> list[dict]:
+    token = os.environ.get("TMDB_API_TOKEN", "").strip()
+    if not token:
+        return []
+    now = time.monotonic()
+    cached = _RELEASE_DATES_CACHE.get(source_tmdb_id)
+    if cached and (now - cached[0]) < _RELEASE_DATES_TTL_SEC:
+        return cached[1]
+    try:
+        req = UrlRequest(
+            f"https://api.themoviedb.org/3/movie/{source_tmdb_id}/release_dates",
+            headers={"Authorization": f"Bearer {token}", "accept": "application/json"},
+        )
+        with urlopen(req, timeout=5) as resp:
+            data = json.loads(resp.read().decode("utf-8"))
+        results = data.get("results") or []
+        _RELEASE_DATES_CACHE[source_tmdb_id] = (now, results)
+        return results
+    except Exception:
+        return []
+
+
+def extract_regional_releases(
+    release_dates_results: list[dict] | None,
+    original_date: date,
+    lang: str = "vi",
+) -> list[dict]:
+    if not release_dates_results:
+        return []
+
+    by_country: dict[str, tuple[int, date]] = {}
+    for entry in release_dates_results:
+        cc = (entry.get("iso_3166_1") or "").strip().upper()
+        if cc not in COUNTRY_TZ_MAP:
+            continue
+        best_choice: tuple[int, date] | None = None
+        for item in entry.get("release_dates") or []:
+            raw_dt = (item.get("release_date") or "")[:10]
+            if len(raw_dt) != 10:
+                continue
+            try:
+                parsed_d = date.fromisoformat(raw_dt)
+            except ValueError:
+                continue
+            rtype = int(item.get("type") or 99)
+            prio = _RELEASE_TYPE_PRIORITY.get(rtype, 9)
+            cand = (prio, parsed_d)
+            if best_choice is None or cand < best_choice:
+                best_choice = cand
+        if best_choice is not None:
+            by_country[cc] = best_choice
+
+    ordered_codes = [c for c in REGIONAL_PRIORITY_COUNTRIES if c in by_country]
+    for c in sorted(by_country.keys()):
+        if c not in ordered_codes:
+            ordered_codes.append(c)
+
+    out: list[dict] = []
+    for cc in ordered_codes[:12]:
+        _, rel_d = by_country[cc]
+        iana, fallback_hrs, label_vi, label_en = COUNTRY_TZ_MAP[cc]
+        tz = _resolve_tz(iana, fallback_hrs)
+        local_dt = datetime(rel_d.year, rel_d.month, rel_d.day, 0, 0, tzinfo=tz)
+        out.append(
+            {
+                "country": cc,
+                "label": label_en if lang == "en" else label_vi,
+                "timezone": iana,
+                "offset": _format_utc_offset(local_dt),
+                "date": rel_d.isoformat(),
+                "day_diff": (rel_d - original_date).days,
+                "is_vietnam": cc == "VN",
+            }
+        )
+    return out
+
+
+def build_release_schedule(
+    release_date: date | str | None,
+    origin_country: str | None = None,
+    original_language: str | None = None,
+    release_dates_results: list[dict] | None = None,
+    lang: str = "vi",
+) -> dict | None:
+    if not release_date:
+        return None
+    if isinstance(release_date, str):
+        try:
+            rel_date = date.fromisoformat(release_date[:10])
+        except ValueError:
+            return None
+    else:
+        rel_date = release_date
+
+    cc = (origin_country or "").strip().upper()
+    if cc not in COUNTRY_TZ_MAP:
+        cc = LANG_TO_COUNTRY.get((original_language or "").strip().lower(), "US")
+
+    origin_iana, origin_fallback, origin_vi, origin_en = COUNTRY_TZ_MAP[cc]
+    origin_tz = _resolve_tz(origin_iana, origin_fallback)
+    origin_dt = datetime(rel_date.year, rel_date.month, rel_date.day, 0, 0, tzinfo=origin_tz)
+    utc_dt = origin_dt.astimezone(timezone.utc)
+    origin_offset = _format_utc_offset(origin_dt)
+    origin_label = origin_en if lang == "en" else origin_vi
+
+    zones: list[dict] = []
+    seen_iana: set[str] = set()
+
+    zone_candidates: list[tuple[str, float, str, str]] = list(DISPLAY_TIMEZONES)
+    if all(z[0] != origin_iana for z in zone_candidates):
+        zone_candidates.insert(0, (origin_iana, origin_fallback, origin_vi, origin_en))
+
+    for iana, fallback_hrs, label_vi, label_en in zone_candidates:
+        if iana in seen_iana:
+            continue
+        seen_iana.add(iana)
+        tz = _resolve_tz(iana, fallback_hrs)
+        local_dt = utc_dt.astimezone(tz)
+        day_diff = (local_dt.date() - rel_date).days
+        zones.append(
+            {
+                "timezone": iana,
+                "label": label_en if lang == "en" else label_vi,
+                "offset": _format_utc_offset(local_dt),
+                "date": local_dt.date().isoformat(),
+                "time": local_dt.strftime("%H:%M"),
+                "day_diff": day_diff,
+                "is_origin": iana == origin_iana,
+            }
+        )
+
+    regional_releases = extract_regional_releases(release_dates_results, rel_date, lang=lang)
+
+    return {
+        "original_date": rel_date.isoformat(),
+        "origin_country": cc,
+        "origin_timezone": origin_iana,
+        "origin_label": origin_label,
+        "origin_offset": origin_offset,
+        "release_at_utc": utc_dt.isoformat(),
+        "regional_releases": regional_releases,
+        "zones": zones,
+    }
 
 
 def format_movie_card(r: dict, lang: str = "vi") -> dict:
@@ -535,11 +770,58 @@ def movie_detail(tmdb_id: int, lang: Literal["vi", "en"] = Query(default="vi")):
             )
             similar = [format_movie_card(r, lang=lang) for r in cur.fetchall()]
 
+            origin_country: str | None = None
+            original_language: str | None = None
+            release_dates_results: list[dict] | None = None
+            raw_table = "bronze.tmdb_tv_raw" if movie.get("media_type") == "tv" else "bronze.tmdb_movie_raw"
+            raw_id = movie.get("source_tmdb_id", movie["tmdb_id"])
+            try:
+                cur.execute(
+                    f"""
+                    SELECT coalesce(
+                               payload->'origin_country'->>0,
+                               payload->'production_countries'->0->>'iso_3166_1'
+                           ) AS origin_country,
+                           payload->>'original_language' AS original_language,
+                           payload->'release_dates'->'results' AS release_dates_results
+                    FROM {raw_table}
+                    WHERE tmdb_id = %s
+                    ORDER BY fetched_at DESC
+                    LIMIT 1
+                    """,
+                    (raw_id,),
+                )
+                origin_row = cur.fetchone()
+                if origin_row:
+                    origin_country = origin_row.get("origin_country")
+                    original_language = origin_row.get("original_language")
+                    release_dates_results = origin_row.get("release_dates_results")
+            except Exception:
+                pass
+
+            rel_d = movie.get("release_date")
+            is_upcoming_movie = (
+                movie.get("media_type", "movie") == "movie"
+                and (
+                    movie.get("showing_status") == "upcoming"
+                    or (isinstance(rel_d, date) and rel_d >= date.today())
+                )
+            )
+            if is_upcoming_movie and not release_dates_results:
+                release_dates_results = _fetch_tmdb_release_dates(int(raw_id))
+
     title = (movie.get("title_en") or movie.get("original_title") or movie["title"]) if lang == "en" else movie["title"]
     overview = (movie.get("overview_en") or movie.get("overview")) if lang == "en" else movie.get("overview")
     tagline = (movie.get("tagline_en") or movie.get("tagline")) if lang == "en" else movie.get("tagline")
     media_type = movie.get("media_type", "movie")
     source_id = movie.get("source_tmdb_id", movie["tmdb_id"])
+    release_schedule = build_release_schedule(
+        movie.get("release_date"),
+        origin_country=origin_country,
+        original_language=original_language,
+        release_dates_results=release_dates_results,
+        lang=lang,
+    )
 
     return {
         "tmdb_id": movie["tmdb_id"],
@@ -550,6 +832,7 @@ def movie_detail(tmdb_id: int, lang: Literal["vi", "en"] = Query(default="vi")):
         "overview": overview,
         "tagline": tagline,
         "release_date": movie["release_date"].isoformat() if movie.get("release_date") else None,
+        "release_schedule": release_schedule,
         "runtime_min": movie.get("runtime_min"),
         "number_of_seasons": movie.get("number_of_seasons"),
         "number_of_episodes": movie.get("number_of_episodes"),
@@ -800,13 +1083,34 @@ def for_you(
             )
             lib_rows = cur.fetchall()
 
+            # Latest explicit feedback per title (only affects recommendations, never other lists)
+            cur.execute(
+                """
+                SELECT DISTINCT ON (tmdb_id) tmdb_id, event_type
+                FROM app.feedback_event
+                WHERE session_id = %s
+                  AND event_type IN ('like', 'dislike')
+                ORDER BY tmdb_id, created_at DESC, event_id DESC
+                """,
+                (session_id,),
+            )
+            fb_rows = cur.fetchall()
+
+        disliked_ids = [int(r["tmdb_id"]) for r in fb_rows if r["event_type"] == "dislike"]
+        liked_set = {int(r["tmdb_id"]) for r in fb_rows if r["event_type"] == "like"}
+        disliked_set = set(disliked_ids)
+
         seed_ids: list[int] = []
         seen_set: set[int] = set()
         for r in lib_rows:
             tid = int(r["tmdb_id"])
-            if tid not in seen_set:
+            if tid not in seen_set and tid not in disliked_set:
                 seen_set.add(tid)
                 seed_ids.append(tid)
+        if not seed_ids and liked_set:
+            for tid in liked_set:
+                if tid not in disliked_set:
+                    seed_ids.append(tid)
         seed_ids = seed_ids[:10]
 
         if not seed_ids and not genre_ids and not saved_people:
@@ -837,14 +1141,30 @@ def for_you(
                         (cardinality(%(person_tids)s::bigint[]) > 0 AND m.tmdb_id = ANY(%(person_tids)s::bigint[]))
                         OR (cardinality(%(genres)s::int[]) > 0 AND m.genre_ids && %(genres)s::int[])
                     )
+                      AND m.tmdb_id <> ALL(%(disliked_ids)s::bigint[])
                       {mt_clause}
                       {show_clause}
                     ORDER BY person_hit DESC, coalesce(m.imdb_rating, m.vote_average, 0) DESC, m.popularity DESC NULLS LAST
                     LIMIT %(limit)s
                     """,
-                    {"genres": genre_ids, "person_tids": person_tids, "media_type": media_type, "limit": limit},
+                    {
+                        "genres": genre_ids,
+                        "person_tids": person_tids,
+                        "disliked_ids": disliked_ids,
+                        "media_type": media_type,
+                        "limit": limit,
+                    },
                 )
                 rows = cur.fetchall()
+                cur.execute(
+                    """
+                    INSERT INTO app.recommendation_log
+                        (request_id, session_id, algo_version, only_showing, genres, favorite_ids)
+                    VALUES (%s, %s, %s, %s, %s, %s)
+                    """,
+                    (request_id, session_id, "preference_coldstart", only_showing, genre_ids, []),
+                )
+            conn.commit()
             formatted = []
             for pos, r in enumerate(rows, start=1):
                 card = format_movie_card(r, lang=lang)
@@ -853,12 +1173,18 @@ def for_you(
                     reason = f"Features {pname}" if lang == "en" else f"Có {pname}"
                 else:
                     reason = "Matches your favorite genres" if lang == "en" else "Phù hợp với thể loại yêu thích của bạn"
-                card.update({"position": pos, "reason": reason})
+                card.update(
+                    {
+                        "position": pos,
+                        "reason": reason,
+                        "liked": int(r["tmdb_id"]) in liked_set,
+                    }
+                )
                 formatted.append(card)
             return {
                 "has_signals": True,
                 "seed_count": 0,
-                "request_id": None,
+                "request_id": str(request_id),
                 "algo_version": "preference_coldstart",
                 "latency_ms": round((time.perf_counter() - t0) * 1000.0, 2),
                 "items": formatted,
@@ -873,6 +1199,7 @@ def for_you(
                 limit=limit,
                 lang=lang,
                 media_type=media_type,
+                disliked_ids=disliked_ids,
             )
         else:
             items = recommend_content(
@@ -883,16 +1210,21 @@ def for_you(
                 limit=limit,
                 lang=lang,
                 media_type=media_type,
+                disliked_ids=disliked_ids,
             )
 
-        # Boost & annotate titles featuring favorite actors/directors
-        if person_matches and items:
+        # Boost & annotate titles featuring favorite actors/directors or prior likes
+        if items and (person_matches or liked_set):
             for it in items:
-                pname = person_matches.get(int(it["tmdb_id"]))
+                tid = int(it["tmdb_id"])
+                pname = person_matches.get(tid)
                 if pname:
                     it["score"] = float(it.get("score", 0.0)) + 0.25
                     prefix = f"Features {pname}" if lang == "en" else f"Có {pname}"
                     it["reason"] = f"{prefix} · {it['reason']}"
+                if tid in liked_set:
+                    it["score"] = float(it.get("score", 0.0)) + 0.08
+                    it["liked"] = True
             items.sort(key=lambda x: float(x.get("score", 0.0)), reverse=True)
             for idx, it in enumerate(items, start=1):
                 it["position"] = idx
@@ -917,6 +1249,7 @@ def for_you(
                 "sim": round(float(item["sim"]), 4),
                 "position": item["position"],
                 "reason": item["reason"],
+                "liked": bool(item.get("liked", False)),
             }
         )
         formatted.append(card)
@@ -983,6 +1316,7 @@ def recommendations(req: RecRequest):
                 "sim": round(float(item["sim"]), 4),
                 "position": item["position"],
                 "reason": item["reason"],
+                "liked": bool(item.get("liked", False)),
             }
         )
         formatted.append(card)

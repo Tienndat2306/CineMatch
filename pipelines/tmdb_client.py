@@ -49,12 +49,40 @@ class TmdbClient:
                 break
         return out
 
+    @staticmethod
+    def _pick_original_poster(d: dict) -> str | None:
+        posters = (d.get("images") or {}).get("posters") or []
+        if not posters:
+            return d.get("poster_path")
+
+        orig_lang = (d.get("original_language") or "en").strip().lower()
+
+        def best_for(lang_code: str | None) -> str | None:
+            matches = [
+                p for p in posters
+                if p.get("file_path") and (
+                    (lang_code is None and p.get("iso_639_1") is None)
+                    or (lang_code is not None and (p.get("iso_639_1") or "").lower() == lang_code)
+                )
+            ]
+            if not matches:
+                return None
+            best = max(matches, key=lambda p: (p.get("vote_count") or 0, p.get("vote_average") or 0.0))
+            return best["file_path"]
+
+        return best_for(orig_lang) or best_for("en") or best_for(None) or d.get("poster_path")
+
     def movie_detail(self, tmdb_id: int, language: str = "vi-VN") -> dict:
         d = self.get(
             f"/movie/{tmdb_id}",
             language=language,
-            append_to_response="credits,keywords,external_ids,videos,translations",
+            append_to_response="credits,keywords,external_ids,videos,translations,release_dates,images",
+            include_image_language="en,ja,ko,zh,fr,de,es,it,th,hi,ru,pt,vi,null",
         )
+        d["poster_path_vi"] = d.get("poster_path")
+        orig_poster = self._pick_original_poster(d)
+        if orig_poster:
+            d["poster_path"] = orig_poster
         # Extract English translation if available for bilingual support & fallback
         en_trans = None
         for tr in (d.get("translations") or {}).get("translations") or []:
@@ -83,8 +111,13 @@ class TmdbClient:
         d = self.get(
             f"/tv/{tv_id}",
             language=language,
-            append_to_response="credits,keywords,external_ids,videos,translations",
+            append_to_response="credits,keywords,external_ids,videos,translations,images",
+            include_image_language="en,ja,ko,zh,fr,de,es,it,th,hi,ru,pt,vi,null",
         )
+        d["poster_path_vi"] = d.get("poster_path")
+        orig_poster = self._pick_original_poster(d)
+        if orig_poster:
+            d["poster_path"] = orig_poster
         en_trans = None
         for tr in (d.get("translations") or {}).get("translations") or []:
             if tr.get("iso_639_1") == "en":

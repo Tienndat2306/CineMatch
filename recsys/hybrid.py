@@ -73,8 +73,12 @@ def recommend_hybrid(
     lam: float = 0.70,
     lang: str = "vi",
     media_type: str = "all",
+    disliked_ids: list[int] | None = None,
 ) -> list[dict[str, Any]]:
     from psycopg.rows import dict_row
+
+    disliked = [int(x) for x in (disliked_ids or [])]
+    exclude_ids = list({int(x) for x in favorite_ids} | set(disliked))
 
     with conn.cursor(row_factory=dict_row) as cur:
         cur.execute(FAV_SQL, {"fav_ids": favorite_ids})
@@ -91,7 +95,17 @@ def recommend_hybrid(
             if not genres:
                 inferred_genres.update(r.get("genre_ids") or [])
 
-        q_vec = profile_vector(np.stack([v for _, _, v in fav_items]))
+        disliked_vecs = None
+        if disliked:
+            cur.execute(
+                "SELECT embedding::text AS embedding_text FROM gold.movie_embedding WHERE tmdb_id = ANY(%s)",
+                (disliked,),
+            )
+            d_rows = cur.fetchall()
+            if d_rows:
+                disliked_vecs = np.stack([parse_pgvector(r["embedding_text"]) for r in d_rows])
+
+        q_vec = profile_vector(np.stack([v for _, _, v in fav_items]), disliked_embeddings=disliked_vecs)
 
         cur.execute(
             CAND_SQL,
@@ -99,7 +113,7 @@ def recommend_hybrid(
                 "q": format_pgvector(q_vec),
                 "only_showing": only_showing,
                 "media_type": media_type,
-                "exclude": favorite_ids,
+                "exclude": exclude_ids,
                 "cand_limit": cand_limit,
             },
         )
@@ -107,7 +121,7 @@ def recommend_hybrid(
 
         cur.execute(
             CF_NEIGHBORS_SQL,
-            {"fav_ids": favorite_ids, "exclude": favorite_ids},
+            {"fav_ids": favorite_ids, "exclude": exclude_ids},
         )
         cf_map = {int(r["tmdb_id"]): float(r["cf_score"]) for r in cur.fetchall()}
 
