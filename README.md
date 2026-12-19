@@ -110,13 +110,13 @@ Full architectural rationale and operational runbooks are documented in [docs/AR
 ### Offline Evaluation (MovieLens Temporal 80/20 Split, `k = 10`, 196 Test Users, `seed = 42`)
 Hybrid weight `alpha = 0.25` was tuned on a separate 50-user validation split (never on test). Full methodology and limitations are in [docs/EVALUATION.md](docs/EVALUATION.md).
 
-| Method | Recall@10 (95% CI) | NDCG@10 (95% CI) | ILD@10 | Catalog Coverage | Cold-Item Recall@10 |
-|---|---|---|---|---|---|
-| **B0** Popularity | `0.0535` (`0.0396–0.0693`) | `0.0766` (`0.0591–0.0969`) | `0.858` | `0.67%` | — |
-| **B1** Genre + Popularity | `0.0192` (`0.0109–0.0288`) | `0.0222` (`0.0139–0.0313`) | `0.591` | `4.70%` | — |
-| **M1** Content-Based | `0.0233` (`0.0135–0.0356`) | `0.0278` (`0.0180–0.0380`) | `0.422` | **`12.91%`** | **`0.0192`** |
-| **M2** Item-Item CF | **`0.0627`** (`0.0463–0.0806`) | `0.0699` (`0.0528–0.0878`) | **`0.867`** | `8.75%` | `0.0000` |
-| **M3** Hybrid (`alpha=0.25`) | `0.0625` (`0.0462–0.0797`) | `0.0741` (`0.0566–0.0929`) | `0.841` | `8.82%` | `0.0000`\* |
+| Method | Recall@10<br/><sub>(95% CI)</sub> | NDCG@10<br/><sub>(95% CI)</sub> | ILD@10 | Catalog<br/>Coverage | Cold-Item<br/>Recall@10 |
+| :--- | :---: | :---: | :---: | :---: | :---: |
+| **B0** Popularity | `0.0535`<br/><sub>(0.0396–0.0693)</sub> | `0.0766`<br/><sub>(0.0591–0.0969)</sub> | `0.858` | `0.67%` | — |
+| **B1** Genre + Popularity | `0.0192`<br/><sub>(0.0109–0.0288)</sub> | `0.0222`<br/><sub>(0.0139–0.0313)</sub> | `0.591` | `4.70%` | — |
+| **M1** Content-Based | `0.0233`<br/><sub>(0.0135–0.0356)</sub> | `0.0278`<br/><sub>(0.0180–0.0380)</sub> | `0.422` | **`12.91%`** | **`0.0192`** |
+| **M2** Item-Item CF | **`0.0627`**<br/><sub>(0.0463–0.0806)</sub> | `0.0699`<br/><sub>(0.0528–0.0878)</sub> | **`0.867`** | `8.75%` | `0.0000` |
+| **M3** Hybrid (α = 0.25) | `0.0625`<br/><sub>(0.0462–0.0797)</sub> | `0.0741`<br/><sub>(0.0566–0.0929)</sub> | `0.841` | `8.82%` | `0.0000`\* |
 
 *\*When warm items with CF support compete against cold items, `M3` ranks warm items higher; for newly released theatrical titles (`only_showing=true`), all candidates are cold and content embeddings drive ranking.*
 
@@ -130,7 +130,7 @@ cinematch/
 ├── docker-compose.yml            # PostgreSQL (pgvector), Airflow, FastAPI
 ├── sql/00_init.sql               # Bronze, Gold ML, App & Ops schemas
 ├── pipelines/                    # TMDB/IMDb/MovieLens ingestion, backfill, embeddings
-├── dags/                         # Airflow DAGs (tmdb_daily, weekly_refs)
+├── dags/                         # Airflow DAGs (tmdb_daily, weekly_refs, catalog_ingest)
 ├── dbt/                          # Staging views, Gold marts, SCD2 snapshot, 22 tests
 ├── recsys/                       # Content, Item-CF, Hybrid, MMR & offline eval suite
 ├── api/                          # FastAPI service + Netflix-style bilingual web UI & SVG logos
