@@ -105,3 +105,74 @@ def test_build_release_schedule_with_regional_tmdb_dates():
     assert reg["US"]["date"] == "2026-12-18"
     assert reg["SG"]["date"] == "2026-12-17"
     assert reg["FR"]["date"] == "2026-12-16"
+
+
+def test_admin_pin_guard_and_dag_validation(monkeypatch):
+    from fastapi import HTTPException
+    from starlette.requests import Request
+
+    from api.main import _extract_schedule_label, _validate_dag_id, is_admin_authorized, require_admin_pin
+
+    def make_req(pin_header: str | None = None) -> Request:
+        headers = []
+        if pin_header is not None:
+            headers.append((b"x-admin-pin", pin_header.encode("utf-8")))
+        return Request({"type": "http", "method": "POST", "path": "/ops/test", "headers": headers})
+
+    # Local mode (empty ADMIN_PIN): always authorized
+    monkeypatch.delenv("ADMIN_PIN", raising=False)
+    assert is_admin_authorized(make_req()) is True
+    require_admin_pin(make_req())
+
+    # Protected mode (ADMIN_PIN set)
+    monkeypatch.setenv("ADMIN_PIN", "secret-2026")
+    assert is_admin_authorized(make_req()) is False
+    assert is_admin_authorized(make_req("wrong")) is False
+    assert is_admin_authorized(make_req("secret-2026")) is True
+    require_admin_pin(make_req("secret-2026"))
+    with pytest.raises(HTTPException) as exc:
+        require_admin_pin(make_req("wrong"))
+    assert exc.value.status_code == 401
+
+    # DAG whitelist validation
+    assert _validate_dag_id("tmdb_daily") == "tmdb_daily"
+    assert _validate_dag_id("catalog_ingest") == "catalog_ingest"
+    with pytest.raises(HTTPException):
+        _validate_dag_id("malicious_dag")
+
+    # Schedule extraction
+    assert _extract_schedule_label({"schedule_interval": {"value": "0 2 * * *"}}) == "0 2 * * *"
+    assert _extract_schedule_label({"schedule_interval": "@daily"}) == "@daily"
+    assert _extract_schedule_label({"timetable_description": "Never"}) == "Never"
+
+
+def test_ingest_titles_empty_or_invalid():
+    from pipelines.ingest_titles import ingest_titles
+
+    res = ingest_titles([{"tmdb_id": -5, "media_type": "movie"}, {"tmdb_id": 10, "media_type": "invalid"}])
+    assert res["requested"] == 0
+    assert res["movies_ok"] == 0
+    assert res["tv_ok"] == 0
+
+
+def test_filter_new_ingest_items_blocks_existing_and_inflight():
+    from api.main import _filter_new_ingest_items
+
+    items = [
+        {"tmdb_id": 100, "media_type": "movie"},
+        {"tmdb_id": 100, "media_type": "movie"},  # duplicate in request
+        {"tmdb_id": 200, "media_type": "tv"},     # already in catalog
+        {"tmdb_id": 300, "media_type": "tv"},     # currently pending/running
+        {"tmdb_id": 400, "media_type": "movie"},  # genuinely new
+    ]
+    new_items, skipped_existing, skipped_pending = _filter_new_ingest_items(
+        items,
+        existing_pairs={("tv", 200)},
+        inflight_pairs={("tv", 300)},
+    )
+    assert new_items == [
+        {"tmdb_id": 100, "media_type": "movie"},
+        {"tmdb_id": 400, "media_type": "movie"},
+    ]
+    assert skipped_existing == 1
+    assert skipped_pending == 1

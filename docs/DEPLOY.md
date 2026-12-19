@@ -33,6 +33,7 @@ Best for sharing a live demo with friends or recruiters in 30 seconds without pa
     - `PGHOST`, `PGPORT=5432`, `PGUSER`, `PGPASSWORD`, `PGDATABASE`
     - `CORS_ORIGINS=https://your-domain.com`
     - `RATE_LIMIT_PER_MIN=120`
+    - `ADMIN_PIN=<strong-pin>` *(protects Data Ops UI actions: Airflow sync, movie ingestion & task logs)*
 
 ### Scheduled Daily Pipeline (GitHub Actions / Cloud Cron)
 - On a small VPS (e.g., 2 vCPU / 4 GB RAM), run `docker compose up -d` behind **Caddy** for automatic Let's Encrypt HTTPS:

@@ -1,11 +1,14 @@
+import base64
+import hmac
 import json
 import os
 import time
 from collections import defaultdict, deque
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
-from typing import Literal
-from urllib.parse import quote_plus
+from typing import Any, Literal
+from urllib.error import HTTPError, URLError
+from urllib.parse import quote, quote_plus, urlencode
 from urllib.request import Request as UrlRequest, urlopen
 from uuid import UUID, uuid4
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
@@ -1379,4 +1382,708 @@ def ops_freshness():
         "movies": stats,
         "embedded_movies": emb["embedded_movies"],
         "recent_runs": runs,
+    }
+
+
+# ============================================================================
+# DATA OPS: Airflow Sync, Live Activity Logs & Movie Ingestion (Admin-guarded)
+# ============================================================================
+
+ALLOWED_AIRFLOW_DAGS = ("tmdb_daily", "weekly_refs", "catalog_ingest")
+
+DAG_DESCRIPTIONS: dict[str, dict[str, str]] = {
+    "tmdb_daily": {
+        "title_vi": "Cập nhật phim chiếu rạp hằng ngày",
+        "title_en": "Daily Theatrical Movies Sync",
+        "desc_vi": "Tự động cập nhật danh sách phim đang chiếu, sắp khởi chiếu và phim nổi bật mới nhất.",
+        "desc_en": "Automatically updates Now Playing, Coming Soon, and trending theatrical movies.",
+    },
+    "weekly_refs": {
+        "title_vi": "Cập nhật điểm IMDb & Phim bộ hằng tuần",
+        "title_en": "Weekly Ratings & TV Series Sync",
+        "desc_vi": "Làm mới danh mục thể loại, điểm đánh giá IMDb và các bộ phim truyền hình mới.",
+        "desc_en": "Refreshes genres, IMDb ratings, and trending TV series.",
+    },
+    "catalog_ingest": {
+        "title_vi": "Nạp thêm phim mới",
+        "title_en": "Catalog Expansion",
+        "desc_vi": "Thêm phim lẻ, phim bộ mới và cập nhật ngay vào kho tìm kiếm & gợi ý.",
+        "desc_en": "Adds new movies or TV series and makes them available for discovery and recommendations.",
+    },
+}
+
+
+def get_admin_pin() -> str:
+    return os.environ.get("ADMIN_PIN", "").strip()
+
+
+def is_admin_authorized(request: Request) -> bool:
+    pin = get_admin_pin()
+    if not pin:
+        return True
+    provided = (request.headers.get("x-admin-pin") or "").strip()
+    return bool(provided) and hmac.compare_digest(provided, pin)
+
+
+def require_admin_pin(request: Request) -> None:
+    if not is_admin_authorized(request):
+        raise HTTPException(
+            status_code=401,
+            detail="Admin PIN required or invalid.",
+        )
+
+
+def _airflow_auth_header() -> str:
+    user = os.environ.get("AIRFLOW_ADMIN_USER", "admin")
+    pwd = os.environ.get("AIRFLOW_ADMIN_PASSWORD") or os.environ.get("PGPASSWORD", "")
+    token = base64.b64encode(f"{user}:{pwd}".encode("utf-8")).decode("ascii")
+    return f"Basic {token}"
+
+
+def _airflow_base_url() -> str:
+    return os.environ.get("AIRFLOW_API_URL", "http://airflow:8080/api/v1").rstrip("/")
+
+
+def _airflow_request(
+    method: str,
+    path: str,
+    payload: dict[str, Any] | None = None,
+    raw_text: bool = False,
+    timeout: int = 12,
+) -> Any:
+    url = f"{_airflow_base_url()}{path}"
+    headers = {
+        "Authorization": _airflow_auth_header(),
+        "Accept": "text/plain" if raw_text else "application/json",
+    }
+    data = None
+    if payload is not None:
+        data = json.dumps(payload).encode("utf-8")
+        headers["Content-Type"] = "application/json"
+
+    req = UrlRequest(url, data=data, headers=headers, method=method.upper())
+    try:
+        with urlopen(req, timeout=timeout) as resp:
+            body = resp.read().decode("utf-8", errors="replace")
+            if raw_text:
+                return body
+            return json.loads(body) if body else {}
+    except HTTPError as exc:
+        err_body = ""
+        try:
+            err_body = exc.read().decode("utf-8", errors="replace")[:400]
+        except Exception:
+            pass
+        raise HTTPException(
+            status_code=502 if exc.code >= 500 else exc.code,
+            detail=f"Airflow API error ({exc.code}): {err_body or exc.reason}",
+        )
+    except (URLError, TimeoutError, OSError) as exc:
+        raise HTTPException(
+            status_code=503,
+            detail=f"Airflow service unreachable: {exc}",
+        )
+
+
+def _fetch_airflow_health() -> dict[str, Any]:
+    health_url = os.environ.get("AIRFLOW_HEALTH_URL", "http://airflow:8080/health")
+    try:
+        req = UrlRequest(health_url, headers={"Accept": "application/json"})
+        with urlopen(req, timeout=4) as resp:
+            data = json.loads(resp.read().decode("utf-8", errors="replace"))
+        meta = data.get("metadatabase") or {}
+        sched = data.get("scheduler") or {}
+        trig = data.get("triggerer") or {}
+        return {
+            "reachable": True,
+            "metadatabase": meta.get("status", "unknown"),
+            "scheduler": sched.get("status", "unknown"),
+            "scheduler_heartbeat": sched.get("latest_scheduler_heartbeat"),
+            "triggerer": trig.get("status", "unknown"),
+            "error": None,
+        }
+    except Exception as exc:
+        return {
+            "reachable": False,
+            "metadatabase": "unreachable",
+            "scheduler": "unreachable",
+            "scheduler_heartbeat": None,
+            "triggerer": "unreachable",
+            "error": str(exc)[:200],
+        }
+
+
+def _extract_schedule_label(dag_obj: dict[str, Any]) -> str | None:
+    si = dag_obj.get("schedule_interval")
+    if isinstance(si, dict):
+        return si.get("value")
+    if isinstance(si, str):
+        return si
+    return dag_obj.get("timetable_description")
+
+
+def _tmdb_api_get(path: str, params: dict[str, Any] | None = None, timeout: int = 10) -> dict[str, Any]:
+    token = os.environ.get("TMDB_API_TOKEN", "").strip()
+    if not token:
+        raise HTTPException(status_code=503, detail="TMDB_API_TOKEN is not configured on API server.")
+    query = f"?{urlencode(params)}" if params else ""
+    req = UrlRequest(
+        f"https://api.themoviedb.org/3{path}{query}",
+        headers={
+            "Authorization": f"Bearer {token}",
+            "accept": "application/json",
+        },
+    )
+    try:
+        with urlopen(req, timeout=timeout) as resp:
+            return json.loads(resp.read().decode("utf-8", errors="replace"))
+    except HTTPError as exc:
+        if exc.code == 404:
+            return {}
+        raise HTTPException(status_code=502, detail=f"TMDB API error ({exc.code})")
+    except (URLError, TimeoutError, OSError) as exc:
+        raise HTTPException(status_code=503, detail=f"TMDB API unreachable: {exc}")
+
+
+class DagPauseRequest(BaseModel):
+    is_paused: bool
+
+
+class DagTriggerRequest(BaseModel):
+    conf: dict[str, Any] = Field(default_factory=dict)
+    unpause_if_paused: bool = True
+
+
+class IngestTitleItem(BaseModel):
+    tmdb_id: int = Field(..., ge=1)
+    media_type: Literal["movie", "tv"] = "movie"
+
+
+class IngestTitlesRequest(BaseModel):
+    items: list[IngestTitleItem] = Field(..., min_length=1, max_length=30)
+
+
+class IngestBackfillRequest(BaseModel):
+    media_type: Literal["movie", "tv"] = "movie"
+    limit: int = Field(default=100, ge=1, le=1000)
+    pages: int = Field(default=15, ge=1, le=50)
+
+
+@app.post("/ops/admin/verify-pin")
+def verify_admin_pin_endpoint(request: Request):
+    require_admin_pin(request)
+    return {"ok": True, "admin_pin_required": bool(get_admin_pin())}
+
+
+@app.get("/ops/status")
+def ops_status(request: Request, lang: Literal["vi", "en"] = Query(default="vi")):
+    with get_conn() as conn:
+        with conn.cursor(row_factory=dict_row) as cur:
+            cur.execute(
+                """
+                SELECT count(*) AS total_titles,
+                       count(*) FILTER (WHERE media_type = 'movie') AS total_movies,
+                       count(*) FILTER (WHERE media_type = 'tv') AS total_tv,
+                       count(*) FILTER (WHERE showing_status = 'now_playing') AS now_playing,
+                       count(*) FILTER (WHERE showing_status = 'upcoming') AS upcoming,
+                       max(fetched_at) AS latest_fetched_at
+                FROM gold.dim_movie
+                """
+            )
+            catalog_stats = dict(cur.fetchone() or {})
+
+            cur.execute("SELECT count(*) AS embedded_titles FROM gold.movie_embedding")
+            emb = cur.fetchone() or {"embedded_titles": 0}
+            catalog_stats["embedded_titles"] = emb["embedded_titles"]
+
+            cur.execute("SELECT max(fetched_at) AS latest_list_sync_at FROM bronze.tmdb_list_membership")
+            lm = cur.fetchone() or {"latest_list_sync_at": None}
+            catalog_stats["latest_list_sync_at"] = lm["latest_list_sync_at"]
+
+            cur.execute(
+                """
+                SELECT run_id, task, status, rows_in, rows_out, rows_rejected,
+                       started_at, finished_at, message,
+                       EXTRACT(EPOCH FROM (finished_at - started_at))::float AS duration_sec
+                FROM ops.pipeline_run
+                WHERE task IN ('fetch_and_load', 'backfill_movies', 'backfill_tv', 'ingest_titles')
+                  AND COALESCE(rows_out, 0) > 0
+                ORDER BY finished_at DESC NULLS LAST
+                LIMIT 1
+                """
+            )
+            latest_movie_added = cur.fetchone()
+
+            cur.execute(
+                """
+                SELECT tmdb_id, source_tmdb_id, media_type, title, title_en,
+                       original_title, release_date, poster_path, showing_status, fetched_at
+                FROM gold.dim_movie
+                ORDER BY fetched_at DESC NULLS LAST
+                LIMIT 8
+                """
+            )
+            newest_rows = cur.fetchall()
+            latest_titles = [
+                {
+                    "tmdb_id": r["tmdb_id"],
+                    "source_tmdb_id": r["source_tmdb_id"],
+                    "media_type": r["media_type"],
+                    "title": (r["title_en"] or r["title"]) if lang == "en" else r["title"],
+                    "release_date": str(r["release_date"]) if r["release_date"] else None,
+                    "poster_url": f"{TMDB_IMG_BASE}{r['poster_path']}" if r["poster_path"] else None,
+                    "showing_status": r["showing_status"],
+                    "fetched_at": r["fetched_at"],
+                }
+                for r in newest_rows
+            ]
+
+            cur.execute(
+                """
+                SELECT run_id, task, status, rows_in, rows_out, rows_rejected,
+                       started_at, finished_at, message,
+                       EXTRACT(EPOCH FROM (finished_at - started_at))::float AS duration_sec
+                FROM ops.pipeline_run
+                ORDER BY COALESCE(finished_at, started_at) DESC NULLS LAST
+                LIMIT 25
+                """
+            )
+            pipeline_logs = cur.fetchall()
+
+    af_health = _fetch_airflow_health()
+    dags_out: list[dict[str, Any]] = []
+    airflow_api_error: str | None = None
+
+    if af_health["reachable"]:
+        for dag_id in ALLOWED_AIRFLOW_DAGS:
+            meta = DAG_DESCRIPTIONS[dag_id]
+            dag_entry: dict[str, Any] = {
+                "dag_id": dag_id,
+                "title": meta["title_en"] if lang == "en" else meta["title_vi"],
+                "description": meta["desc_en"] if lang == "en" else meta["desc_vi"],
+                "available": False,
+                "is_paused": None,
+                "is_active": False,
+                "schedule": None,
+                "next_dagrun_create_after": None,
+                "latest_run": None,
+                "recent_runs": [],
+                "active_tasks": [],
+            }
+            try:
+                dag_info = _airflow_request("GET", f"/dags/{dag_id}", timeout=6)
+                dag_entry["available"] = True
+                dag_entry["is_paused"] = dag_info.get("is_paused")
+                dag_entry["is_active"] = bool(dag_info.get("is_active"))
+                dag_entry["schedule"] = _extract_schedule_label(dag_info)
+                dag_entry["next_dagrun_create_after"] = dag_info.get("next_dagrun_create_after")
+
+                runs_resp = _airflow_request(
+                    "GET",
+                    f"/dags/{dag_id}/dagRuns?order_by=-start_date&limit=6",
+                    timeout=6,
+                )
+                runs_raw = runs_resp.get("dag_runs") or []
+                recent_runs = [
+                    {
+                        "dag_run_id": r.get("dag_run_id"),
+                        "state": r.get("state"),
+                        "run_type": r.get("run_type"),
+                        "start_date": r.get("start_date"),
+                        "end_date": r.get("end_date"),
+                        "logical_date": r.get("logical_date"),
+                        "conf": r.get("conf") or {},
+                    }
+                    for r in runs_raw
+                ]
+                dag_entry["recent_runs"] = recent_runs
+                if recent_runs:
+                    dag_entry["latest_run"] = recent_runs[0]
+                    if recent_runs[0]["state"] in ("queued", "running"):
+                        run_enc = quote(recent_runs[0]["dag_run_id"], safe="")
+                        ti_resp = _airflow_request(
+                            "GET",
+                            f"/dags/{dag_id}/dagRuns/{run_enc}/taskInstances",
+                            timeout=6,
+                        )
+                        dag_entry["active_tasks"] = [
+                            {
+                                "task_id": ti.get("task_id"),
+                                "state": ti.get("state"),
+                                "start_date": ti.get("start_date"),
+                                "end_date": ti.get("end_date"),
+                                "duration": ti.get("duration"),
+                                "try_number": ti.get("try_number", 1),
+                            }
+                            for ti in (ti_resp.get("task_instances") or [])
+                        ]
+            except HTTPException as exc:
+                if exc.status_code != 404:
+                    airflow_api_error = str(exc.detail)
+            dags_out.append(dag_entry)
+    else:
+        for dag_id in ALLOWED_AIRFLOW_DAGS:
+            meta = DAG_DESCRIPTIONS[dag_id]
+            dags_out.append(
+                {
+                    "dag_id": dag_id,
+                    "title": meta["title_en"] if lang == "en" else meta["title_vi"],
+                    "description": meta["desc_en"] if lang == "en" else meta["desc_vi"],
+                    "available": False,
+                    "is_paused": None,
+                    "is_active": False,
+                    "schedule": None,
+                    "next_dagrun_create_after": None,
+                    "latest_run": None,
+                    "recent_runs": [],
+                    "active_tasks": [],
+                }
+            )
+
+    return {
+        "server_time": datetime.now(timezone.utc).isoformat(),
+        "admin_pin_required": bool(get_admin_pin()),
+        "admin_unlocked": is_admin_authorized(request),
+        "catalog": catalog_stats,
+        "latest_movie_added": latest_movie_added,
+        "latest_titles": latest_titles,
+        "airflow": {
+            "health": af_health,
+            "api_error": airflow_api_error,
+            "dags": dags_out,
+        },
+        "pipeline_logs": pipeline_logs,
+    }
+
+
+def _validate_dag_id(dag_id: str) -> str:
+    if dag_id not in ALLOWED_AIRFLOW_DAGS:
+        raise HTTPException(status_code=400, detail=f"Unsupported DAG: {dag_id}")
+    return dag_id
+
+
+@app.post("/ops/airflow/dags/{dag_id}/pause")
+def ops_toggle_dag_pause(dag_id: str, body: DagPauseRequest, request: Request):
+    require_admin_pin(request)
+    _validate_dag_id(dag_id)
+    updated = _airflow_request("PATCH", f"/dags/{dag_id}", payload={"is_paused": body.is_paused})
+    return {
+        "dag_id": dag_id,
+        "is_paused": updated.get("is_paused"),
+    }
+
+
+@app.post("/ops/airflow/dags/{dag_id}/trigger")
+def ops_trigger_dag(dag_id: str, body: DagTriggerRequest, request: Request):
+    require_admin_pin(request)
+    _validate_dag_id(dag_id)
+    auto_unpaused = False
+    if body.unpause_if_paused:
+        dag_info = _airflow_request("GET", f"/dags/{dag_id}")
+        if dag_info.get("is_paused"):
+            _airflow_request("PATCH", f"/dags/{dag_id}", payload={"is_paused": False})
+            auto_unpaused = True
+
+    triggered = _airflow_request(
+        "POST",
+        f"/dags/{dag_id}/dagRuns",
+        payload={"conf": body.conf or {}},
+    )
+    return {
+        "dag_id": dag_id,
+        "dag_run_id": triggered.get("dag_run_id"),
+        "state": triggered.get("state"),
+        "auto_unpaused": auto_unpaused,
+    }
+
+
+@app.get("/ops/airflow/dags/{dag_id}/runs/{dag_run_id}/tasks")
+def ops_dag_run_tasks(dag_id: str, dag_run_id: str):
+    _validate_dag_id(dag_id)
+    run_enc = quote(dag_run_id, safe="")
+    ti_resp = _airflow_request("GET", f"/dags/{dag_id}/dagRuns/{run_enc}/taskInstances")
+    tasks = [
+        {
+            "task_id": ti.get("task_id"),
+            "state": ti.get("state"),
+            "start_date": ti.get("start_date"),
+            "end_date": ti.get("end_date"),
+            "duration": ti.get("duration"),
+            "try_number": ti.get("try_number", 1),
+        }
+        for ti in (ti_resp.get("task_instances") or [])
+    ]
+    return {"dag_id": dag_id, "dag_run_id": dag_run_id, "tasks": tasks}
+
+
+@app.get("/ops/airflow/dags/{dag_id}/runs/{dag_run_id}/tasks/{task_id}/log")
+def ops_task_log(
+    dag_id: str,
+    dag_run_id: str,
+    task_id: str,
+    request: Request,
+    try_number: int = Query(default=1, ge=1, le=20),
+):
+    require_admin_pin(request)
+    _validate_dag_id(dag_id)
+    run_enc = quote(dag_run_id, safe="")
+    task_enc = quote(task_id, safe="")
+    log_text = _airflow_request(
+        "GET",
+        f"/dags/{dag_id}/dagRuns/{run_enc}/taskInstances/{task_enc}/logs/{try_number}",
+        raw_text=True,
+        timeout=15,
+    )
+    # Keep response compact by returning the tail if very long
+    max_chars = 16000
+    truncated = len(log_text) > max_chars
+    if truncated:
+        log_text = "... [truncated older lines] ...\n" + log_text[-max_chars:]
+    return {
+        "dag_id": dag_id,
+        "dag_run_id": dag_run_id,
+        "task_id": task_id,
+        "try_number": try_number,
+        "truncated": truncated,
+        "log": log_text,
+    }
+
+
+def _get_inflight_ingest_pairs() -> set[tuple[str, int]]:
+    """Return (media_type, tmdb_id) pairs currently queued or running in catalog_ingest."""
+    pairs: set[tuple[str, int]] = set()
+    try:
+        runs_resp = _airflow_request(
+            "GET",
+            "/dags/catalog_ingest/dagRuns?order_by=-start_date&limit=10",
+            timeout=5,
+        )
+        for r in runs_resp.get("dag_runs") or []:
+            if r.get("state") not in ("queued", "running"):
+                continue
+            conf = r.get("conf") or {}
+            if conf.get("mode") != "add_titles":
+                continue
+            for it in conf.get("items") or []:
+                mt = str(it.get("media_type") or "movie").lower()
+                try:
+                    tid = int(it["tmdb_id"])
+                    if mt in ("movie", "tv") and tid > 0:
+                        pairs.add((mt, tid))
+                except (KeyError, TypeError, ValueError):
+                    continue
+    except Exception:
+        pass
+    return pairs
+
+
+def _lookup_existing_catalog_pairs(
+    pairs: list[tuple[str, int]],
+) -> tuple[dict[tuple[str, int], int], set[tuple[str, int]]]:
+    """Return (gold_catalog_id_map, bronze_only_pairs) for the given (media_type, source_tmdb_id) list."""
+    gold_map: dict[tuple[str, int], int] = {}
+    bronze_set: set[tuple[str, int]] = set()
+    if not pairs:
+        return gold_map, bronze_set
+
+    movie_ids = list({tid for mt, tid in pairs if mt == "movie"})
+    tv_ids = list({tid for mt, tid in pairs if mt == "tv"})
+    with get_conn() as conn:
+        with conn.cursor() as cur:
+            if movie_ids:
+                cur.execute(
+                    "SELECT source_tmdb_id, tmdb_id FROM gold.dim_movie WHERE media_type = 'movie' AND source_tmdb_id = ANY(%s)",
+                    (movie_ids,),
+                )
+                for src_id, gid in cur.fetchall():
+                    gold_map[("movie", int(src_id))] = int(gid)
+                cur.execute(
+                    "SELECT DISTINCT tmdb_id FROM bronze.tmdb_movie_raw WHERE tmdb_id = ANY(%s)",
+                    (movie_ids,),
+                )
+                for (src_id,) in cur.fetchall():
+                    if ("movie", int(src_id)) not in gold_map:
+                        bronze_set.add(("movie", int(src_id)))
+            if tv_ids:
+                cur.execute(
+                    "SELECT source_tmdb_id, tmdb_id FROM gold.dim_movie WHERE media_type = 'tv' AND source_tmdb_id = ANY(%s)",
+                    (tv_ids,),
+                )
+                for src_id, gid in cur.fetchall():
+                    gold_map[("tv", int(src_id))] = int(gid)
+                cur.execute(
+                    "SELECT DISTINCT tmdb_id FROM bronze.tmdb_tv_raw WHERE tmdb_id = ANY(%s)",
+                    (tv_ids,),
+                )
+                for (src_id,) in cur.fetchall():
+                    if ("tv", int(src_id)) not in gold_map:
+                        bronze_set.add(("tv", int(src_id)))
+    return gold_map, bronze_set
+
+
+def _filter_new_ingest_items(
+    items: list[dict[str, Any]],
+    existing_pairs: set[tuple[str, int]],
+    inflight_pairs: set[tuple[str, int]],
+) -> tuple[list[dict[str, Any]], int, int]:
+    """Deduplicate items and filter out already-in-catalog and currently-pending titles."""
+    new_items: list[dict[str, Any]] = []
+    seen: set[tuple[str, int]] = set()
+    skipped_existing = 0
+    skipped_pending = 0
+    for it in items:
+        key = (str(it["media_type"]), int(it["tmdb_id"]))
+        if key in seen:
+            continue
+        seen.add(key)
+        if key in existing_pairs:
+            skipped_existing += 1
+        elif key in inflight_pairs:
+            skipped_pending += 1
+        else:
+            new_items.append({"tmdb_id": key[1], "media_type": key[0]})
+    return new_items, skipped_existing, skipped_pending
+
+
+@app.get("/ops/tmdb/search")
+def ops_tmdb_search(
+    q: str = Query(..., min_length=1, max_length=120),
+    media_type: Literal["multi", "movie", "tv"] = Query(default="multi"),
+    lang: Literal["vi", "en"] = Query(default="vi"),
+    page: int = Query(default=1, ge=1, le=5),
+):
+    q_clean = q.strip()
+    tmdb_lang = "en-US" if lang == "en" else "vi-VN"
+    raw_items: list[dict[str, Any]] = []
+
+    # Direct numeric TMDB ID lookup
+    if q_clean.isdigit():
+        num_id = int(q_clean)
+        if media_type in ("multi", "movie"):
+            m = _tmdb_api_get(f"/movie/{num_id}", {"language": tmdb_lang})
+            if m and m.get("id"):
+                m["_mt"] = "movie"
+                raw_items.append(m)
+        if media_type in ("multi", "tv"):
+            tv = _tmdb_api_get(f"/tv/{num_id}", {"language": tmdb_lang})
+            if tv and tv.get("id"):
+                tv["_mt"] = "tv"
+                raw_items.append(tv)
+    else:
+        endpoint = {
+            "multi": "/search/multi",
+            "movie": "/search/movie",
+            "tv": "/search/tv",
+        }[media_type]
+        resp = _tmdb_api_get(
+            endpoint,
+            {"query": q_clean, "language": tmdb_lang, "page": page, "include_adult": "false"},
+        )
+        for r in resp.get("results") or []:
+            mt = r.get("media_type") if media_type == "multi" else media_type
+            if mt not in ("movie", "tv"):
+                continue
+            r["_mt"] = mt
+            raw_items.append(r)
+
+    # Check which TMDB IDs are already in CineMatch (Gold/Bronze) or currently being added
+    pairs = [(r["_mt"], int(r["id"])) for r in raw_items if r.get("id")]
+    existing_map, bronze_only = _lookup_existing_catalog_pairs(pairs)
+    inflight_pairs = _get_inflight_ingest_pairs()
+
+    items = []
+    for r in raw_items[:15]:
+        mt = r["_mt"]
+        tid = int(r["id"])
+        title = r.get("title") if mt == "movie" else r.get("name")
+        orig_title = r.get("original_title") if mt == "movie" else r.get("original_name")
+        rel = r.get("release_date") if mt == "movie" else r.get("first_air_date")
+        catalog_id = existing_map.get((mt, tid))
+        in_catalog = catalog_id is not None
+        is_pending = (not in_catalog) and (((mt, tid) in inflight_pairs) or ((mt, tid) in bronze_only))
+        items.append(
+            {
+                "tmdb_id": tid,
+                "media_type": mt,
+                "title": title or orig_title or f"#{tid}",
+                "original_title": orig_title,
+                "release_date": rel or None,
+                "vote_average": round(float(r["vote_average"]), 1) if r.get("vote_average") is not None else None,
+                "overview": (r.get("overview") or "")[:220],
+                "poster_url": f"{TMDB_IMG_BASE}{r['poster_path']}" if r.get("poster_path") else None,
+                "in_catalog": in_catalog,
+                "is_pending": is_pending,
+                "catalog_tmdb_id": catalog_id,
+            }
+        )
+
+    return {"query": q_clean, "items": items}
+
+
+@app.post("/ops/ingest/titles")
+def ops_ingest_titles(body: IngestTitlesRequest, request: Request):
+    require_admin_pin(request)
+
+    raw_items = [{"tmdb_id": it.tmdb_id, "media_type": it.media_type} for it in body.items]
+    pairs = [(it["media_type"], it["tmdb_id"]) for it in raw_items]
+    gold_map, bronze_only = _lookup_existing_catalog_pairs(pairs)
+    existing_pairs = set(gold_map.keys()) | bronze_only
+    inflight_pairs = _get_inflight_ingest_pairs()
+
+    new_items, skipped_existing, skipped_pending = _filter_new_ingest_items(
+        raw_items, existing_pairs, inflight_pairs
+    )
+    if not new_items:
+        if skipped_pending > 0 and skipped_existing == 0:
+            raise HTTPException(
+                status_code=409,
+                detail="already_pending",
+            )
+        raise HTTPException(
+            status_code=409,
+            detail="already_exists",
+        )
+
+    # Ensure catalog_ingest is unpaused so the triggered run executes immediately
+    dag_info = _airflow_request("GET", "/dags/catalog_ingest")
+    if dag_info.get("is_paused"):
+        _airflow_request("PATCH", "/dags/catalog_ingest", payload={"is_paused": False})
+
+    triggered = _airflow_request(
+        "POST",
+        "/dags/catalog_ingest/dagRuns",
+        payload={"conf": {"mode": "add_titles", "items": new_items}},
+    )
+    return {
+        "dag_id": "catalog_ingest",
+        "dag_run_id": triggered.get("dag_run_id"),
+        "state": triggered.get("state"),
+        "count": len(new_items),
+        "skipped_existing": skipped_existing,
+        "skipped_pending": skipped_pending,
+    }
+
+
+@app.post("/ops/ingest/backfill")
+def ops_ingest_backfill(body: IngestBackfillRequest, request: Request):
+    require_admin_pin(request)
+    dag_info = _airflow_request("GET", "/dags/catalog_ingest")
+    if dag_info.get("is_paused"):
+        _airflow_request("PATCH", "/dags/catalog_ingest", payload={"is_paused": False})
+
+    if body.media_type == "tv":
+        conf = {"mode": "backfill_tv", "limit": min(body.limit, 500), "pages": min(body.pages, 30)}
+    else:
+        conf = {"mode": "backfill_movies", "limit": body.limit, "top_rated_pages": body.pages}
+
+    triggered = _airflow_request(
+        "POST",
+        "/dags/catalog_ingest/dagRuns",
+        payload={"conf": conf},
+    )
+    return {
+        "dag_id": "catalog_ingest",
+        "dag_run_id": triggered.get("dag_run_id"),
+        "state": triggered.get("state"),
+        "conf": conf,
     }

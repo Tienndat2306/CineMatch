@@ -37,6 +37,8 @@
 - **Automated Orchestration (Apache Airflow 2.10)**:
   - `tmdb_daily`: Daily ingestion of `now_playing`, `upcoming`, and `popular` movies with payload hashing, Pydantic validation, quarantine (`bronze.rejected_records`), `dbt build`, incremental embedding, and `dbt source freshness`.
   - `weekly_refs`: Weekly refresh of TMDB genres, IMDb ratings (`1.74M` rows), and airing/popular TV series.
+  - `catalog_ingest`: On-demand DAG triggered from the web UI to ingest specific TMDB movies/TV series (`pipelines/ingest_titles.py`), run batch catalog expansion, or refresh original posters — automatically running `dbt build` and incremental `embed_movies`.
+  - Persistent Airflow metadata & logs (`airflow_home` Docker volume) with Basic Auth REST API integration.
 - **Resumable Backfill & Poster Refresh Pipelines**: Checkpointed batch jobs (`pipelines/backfill_movies.py`, `pipelines/backfill_tv.py`, `pipelines/refresh_original_posters.py`) supporting safe restarts, **original-language official posters** (via TMDB `images`), **per-country theatrical release dates** (`release_dates`), and throughput telemetry in `ops.pipeline_run`.
 - **Analytics Engineering (dbt)**: 12 models, 1 SCD Type 2 snapshot (`snapshots.snap_movie_status`), 22 automated data tests (`unique`, `not_null`, `relationships`, `accepted_values`, plausible release dates), and source freshness checks.
 
@@ -51,7 +53,8 @@
 - **Custom Vector Brand Identity**: Custom SVG logo (`api/static/logo.svg`) in the header and icon mark (`api/static/logo-mark.svg`) across the browser favicon, left navigation rail, and poster emblems.
 - **Bilingual (EN / VI)**: Instant switch translating both UI labels and movie/TV metadata (`?lang=en|vi`), paired with **original-language official posters** (no localized text overlays).
 - **Multi-Region & Multi-Timezone Release Schedule**: Upcoming titles retain their original earliest release date on outer poster badges, while the Detail page displays official per-country theatrical release dates and IANA timezones (with automatic DST, UTC offsets, day-shift badges, and browser timezone detection via `Intl.DateTimeFormat`).
-- **Full-Catalog Explore & Search**: Dedicated **Explore** tab to filter all **2,370** titles (**1,770** movies + **600** TV series) by title, media type, genres, actors/directors, and sort order (IMDb rating, newest, most popular), plus clickable genre tags directly from any Movie/TV detail page.
+- **Full-Catalog Explore & Search**: Dedicated **Explore** tab to filter all **2,449** titles (**1,793** movies + **656** TV series) by title, media type, genres, actors/directors, and sort order (IMDb rating, newest, most popular), plus clickable genre tags directly from any Movie/TV detail page.
+- **Built-in Data Center UI (`#data-ops`)**: Manage Airflow schedules, trigger immediate theatrical/reference syncs, search TMDB to add individual movies/TV series (with live pending lock & 3-layer duplicate protection), run batch catalog expansion, and inspect update history & detailed Airflow task logs directly in the browser — with optional `ADMIN_PIN` protection for Internet deployments.
 - **Zero-Account Personalization**: Persistent **Favorites / Watchlist / Watched** library, **Favorite Genres**, **Favorite Actors & Directors**, instant **Dislike** dismissal on recommendations, and a cross-device **Sync Code** — zero PII collected.
 
 ---
@@ -97,8 +100,8 @@ Full architectural rationale and operational runbooks are documented in [docs/AR
 ### Warehouse & Serving Performance
 | Metric | Measured Value |
 |---|---|
-| Embedded Catalog Size | **2,370** titles (**1,770** movies · **600** TV series — 100% embedded) |
-| Live Theatrical Lists | **29** Now Playing · **55** Upcoming (with per-country release schedules) |
+| Embedded Catalog Size | **2,449** titles (**1,793** movies · **656** TV series — 100% embedded) |
+| Live Theatrical Lists | **25** Now Playing · **9** Upcoming (with per-country release schedules) |
 | IMDb Ratings / MovieLens Ratings | **1,741,628** / **100,836** rows |
 | Item-CF Neighbor Graph | **3,371** items · **168,550** cosine edges |
 | dbt Build & Data Quality | **35/35** passing (`22` data tests + SCD Type 2 + freshness) |
@@ -147,6 +150,7 @@ cinematch/
 ```bash
 cp .env.example .env
 # Edit .env and set POSTGRES_PASSWORD and TMDB_API_TOKEN
+# Optional: set ADMIN_PIN when exposing CineMatch publicly to protect Data Center actions
 ```
 
 ### 2. Launch the Stack
@@ -155,10 +159,14 @@ docker compose up -d --build
 ```
 Services will be available at:
 - **Web App**: `http://localhost:8000`
+- **Data Center (UI Sync, Add Movies & Logs)**: `http://localhost:8000/#data-ops`
 - **FastAPI Docs (Swagger)**: `http://localhost:8000/docs`
 - **Airflow UI**: `http://localhost:8080`
 
-### 3. Populate the Warehouse
+### 3. Populate & Sync the Warehouse
+Once Airflow finishes booting (~30–60s), you can manage everything directly in the **Data Center** tab (`http://localhost:8000/#data-ops`) — toggle schedules, click **Sync Now**, search & add specific movies/TV series from TMDB, or run batch catalog expansion.
+
+Alternatively, you can trigger jobs via CLI:
 ```bash
 # Unpause & trigger scheduled Airflow DAGs
 docker exec cinematch-airflow-1 airflow dags unpause weekly_refs

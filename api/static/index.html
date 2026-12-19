@@ -891,6 +891,398 @@
       font-size: 0.86rem;
     }
 
+    /* Data Ops Dashboard */
+    .ops-kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+      gap: 14px;
+      margin-bottom: 22px;
+    }
+    .ops-kpi {
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .ops-kpi.stale { border-color: rgba(245, 158, 11, 0.45); background: rgba(245, 158, 11, 0.06); }
+    .ops-kpi-label {
+      font-size: 0.74rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 7px;
+    }
+    .ops-kpi-value {
+      font-size: 1.3rem;
+      font-weight: 800;
+      color: #fff;
+      line-height: 1.25;
+    }
+    .ops-kpi-sub {
+      font-size: 0.79rem;
+      color: var(--muted);
+      line-height: 1.4;
+    }
+    .status-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      display: inline-block;
+      flex-shrink: 0;
+    }
+    .status-dot.ok { background: #22c55e; box-shadow: 0 0 8px rgba(34, 197, 94, 0.7); }
+    .status-dot.warn { background: #f59e0b; box-shadow: 0 0 8px rgba(245, 158, 11, 0.7); }
+    .status-dot.err { background: #ef4444; box-shadow: 0 0 8px rgba(239, 68, 68, 0.7); }
+    .status-dot.run { background: #3b82f6; box-shadow: 0 0 8px rgba(59, 130, 246, 0.8); animation: opsPulse 1.3s infinite; }
+    @keyframes opsPulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.45; transform: scale(1.25); }
+    }
+    .ops-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 0.71rem;
+      font-weight: 700;
+      padding: 3px 9px;
+      border-radius: 999px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+    .ops-badge.success { background: rgba(34, 197, 94, 0.16); color: #86efac; border: 1px solid rgba(34, 197, 94, 0.35); }
+    .ops-badge.running, .ops-badge.queued { background: rgba(59, 130, 246, 0.18); color: #93c5fd; border: 1px solid rgba(59, 130, 246, 0.4); }
+    .ops-badge.failed { background: rgba(239, 68, 68, 0.18); color: #fca5a5; border: 1px solid rgba(239, 68, 68, 0.4); }
+    .ops-badge.paused { background: rgba(245, 158, 11, 0.16); color: #fcd34d; border: 1px solid rgba(245, 158, 11, 0.35); }
+    .ops-badge.neutral { background: rgba(255, 255, 255, 0.08); color: #d1d5db; border: 1px solid rgba(255, 255, 255, 0.14); }
+    .ops-panel {
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 20px;
+      margin-bottom: 20px;
+    }
+    .ops-panel-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    .ops-panel-head h3 { margin: 0; font-size: 1.02rem; }
+    .ops-dag-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(310px, 1fr));
+      gap: 14px;
+    }
+    .ops-dag-card {
+      background: #0d0d13;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .ops-dag-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 10px;
+    }
+    .ops-dag-title { font-weight: 700; font-size: 0.94rem; color: #fff; }
+    .ops-dag-desc { font-size: 0.8rem; color: var(--muted); line-height: 1.45; }
+    .ops-dag-meta {
+      font-size: 0.78rem;
+      color: #cbd5e1;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      background: rgba(255, 255, 255, 0.025);
+      border-radius: 8px;
+      padding: 9px 11px;
+    }
+    .ops-task-strip {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 2px;
+    }
+    .ops-task-pill {
+      font-size: 0.72rem;
+      padding: 3px 8px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: #14141d;
+      color: #e5e7eb;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      cursor: pointer;
+    }
+    .ops-task-pill:hover { border-color: rgba(255, 255, 255, 0.35); }
+    .ops-two-col {
+      display: grid;
+      grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+      gap: 18px;
+      margin-bottom: 20px;
+      align-items: stretch;
+    }
+    @media (max-width: 980px) {
+      .ops-two-col { grid-template-columns: 1fr; }
+    }
+    .ops-search-card {
+      margin-bottom: 0;
+      display: flex;
+      flex-direction: column;
+      min-height: 480px;
+    }
+    .ops-input-wrap {
+      position: relative;
+      flex: 1;
+      min-width: 180px;
+      display: flex;
+      align-items: center;
+    }
+    .ops-input-wrap .ops-input {
+      padding-right: 34px;
+    }
+    .ops-input-clear {
+      position: absolute;
+      right: 8px;
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      border: none;
+      background: rgba(255, 255, 255, 0.12);
+      color: #e5e7eb;
+      font-size: 0.78rem;
+      line-height: 1;
+      cursor: pointer;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      transition: background 0.15s;
+    }
+    .ops-input-clear:hover { background: rgba(255, 255, 255, 0.24); color: #fff; }
+    .ops-input-clear.visible { display: inline-flex; }
+    .tmdb-results-meta {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-top: 10px;
+      padding: 0 2px;
+      font-size: 0.77rem;
+      color: var(--muted);
+    }
+    .tmdb-results {
+      flex: 1 1 0;
+      min-height: 280px;
+      max-height: 510px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      overflow-y: auto;
+      margin-top: 10px;
+      padding-right: 6px;
+      scrollbar-width: thin;
+      scrollbar-color: rgba(255, 255, 255, 0.22) transparent;
+    }
+    .tmdb-results::-webkit-scrollbar,
+    .log-pre::-webkit-scrollbar { width: 6px; height: 6px; }
+    .tmdb-results::-webkit-scrollbar-track,
+    .log-pre::-webkit-scrollbar-track { background: transparent; }
+    .tmdb-results::-webkit-scrollbar-thumb,
+    .log-pre::-webkit-scrollbar-thumb {
+      background: rgba(255, 255, 255, 0.18);
+      border-radius: 999px;
+    }
+    .tmdb-results::-webkit-scrollbar-thumb:hover,
+    .log-pre::-webkit-scrollbar-thumb:hover { background: rgba(255, 255, 255, 0.34); }
+    .tmdb-empty-state {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 28px 20px;
+      border: 1px dashed rgba(255, 255, 255, 0.12);
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.015);
+      gap: 10px;
+    }
+    .tmdb-empty-icon {
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      background: rgba(229, 9, 20, 0.12);
+      border: 1px solid rgba(229, 9, 20, 0.28);
+      color: #f87171;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .tmdb-empty-title { font-size: 0.92rem; font-weight: 700; color: #f3f4f6; }
+    .tmdb-empty-desc { font-size: 0.8rem; color: var(--muted); max-width: 380px; line-height: 1.5; }
+    .tmdb-quick-chips {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 6px;
+      margin-top: 4px;
+    }
+    .tmdb-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      background: #0d0d13;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 9px 11px;
+    }
+    .tmdb-row.selected { border-color: rgba(229, 9, 20, 0.75); background: rgba(229, 9, 20, 0.08); }
+    .tmdb-row img {
+      width: 42px;
+      height: 62px;
+      object-fit: cover;
+      border-radius: 6px;
+      background: #1a1a24;
+      flex-shrink: 0;
+    }
+    .tmdb-row-info { flex: 1; min-width: 0; }
+    .tmdb-row-title {
+      font-weight: 700;
+      font-size: 0.88rem;
+      color: #fff;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .tmdb-row-sub {
+      font-size: 0.76rem;
+      color: var(--muted);
+      margin-top: 2px;
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+    .ops-form-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+    .ops-field label {
+      display: block;
+      font-size: 0.76rem;
+      color: var(--muted);
+      margin-bottom: 5px;
+      font-weight: 600;
+    }
+    .ops-input, .ops-select {
+      width: 100%;
+      padding: 9px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: #0a0a0e;
+      color: #fff;
+      font-size: 0.84rem;
+      font-family: inherit;
+    }
+    .ops-table-wrap {
+      overflow-x: auto;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: #0c0c12;
+    }
+    .ops-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.8rem;
+    }
+    .ops-table th {
+      text-align: left;
+      padding: 10px 12px;
+      background: rgba(255, 255, 255, 0.04);
+      color: var(--muted);
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      white-space: nowrap;
+    }
+    .ops-table td {
+      padding: 9px 12px;
+      border-top: 1px solid rgba(255, 255, 255, 0.06);
+      vertical-align: top;
+      color: #e5e7eb;
+    }
+    .ops-table tr:hover td { background: rgba(255, 255, 255, 0.025); }
+    .ops-recent-strip {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(185px, 1fr));
+      gap: 10px;
+      margin-top: 10px;
+    }
+    .ops-recent-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: #0d0d13;
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 7px 9px;
+      cursor: pointer;
+      transition: border-color 0.15s;
+    }
+    .ops-recent-item:hover { border-color: rgba(255, 255, 255, 0.3); }
+    .ops-recent-item img {
+      width: 34px;
+      height: 50px;
+      object-fit: cover;
+      border-radius: 5px;
+      background: #1a1a24;
+      flex-shrink: 0;
+    }
+    .ops-pin-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+      padding: 11px 15px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.03);
+      margin-bottom: 16px;
+      font-size: 0.82rem;
+    }
+    .ops-pin-bar.locked {
+      border-color: rgba(245, 158, 11, 0.45);
+      background: rgba(245, 158, 11, 0.07);
+    }
+    .log-pre {
+      margin: 0;
+      padding: 16px;
+      background: #07070b;
+      color: #d1fae5;
+      font-family: Consolas, Monaco, "Courier New", monospace;
+      font-size: 0.76rem;
+      line-height: 1.5;
+      max-height: 66vh;
+      overflow: auto;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
     /* Trailer Modal */
     .modal-backdrop {
       position: fixed;
@@ -998,6 +1390,9 @@
         <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z"/></svg>
         <span id="railLibBadge" class="rail-badge">0</span>
       </button>
+      <button class="rail-btn" data-nav="data-ops" id="railDataOps" data-tooltip="Quản lý dữ liệu" aria-label="Data Ops">
+        <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14a9 3 0 0 0 18 0V5"/><path d="M3 12a9 3 0 0 0 18 0"/></svg>
+      </button>
     </nav>
     <div class="rail-bottom">
       <button class="rail-btn" data-nav="settings" id="railSettings" data-tooltip="Cài đặt" aria-label="Settings">
@@ -1018,6 +1413,7 @@
           <button class="top-tab" data-nav="explore" data-i18n="nav_explore">Khám phá</button>
           <button class="top-tab" data-nav="for-you" data-i18n="nav_for_you">Dành cho bạn</button>
           <button class="top-tab" data-nav="library" data-i18n="nav_library">Thư viện</button>
+          <button class="top-tab" data-nav="data-ops" data-i18n="nav_data_ops">Quản lý dữ liệu</button>
           <button class="top-tab" data-nav="settings" data-i18n="nav_settings">Cài đặt</button>
         </nav>
       </div>
@@ -1225,9 +1621,125 @@
 
         <div class="settings-card">
           <h3 data-i18n="set_ops_title">Trạng thái dữ liệu CineMatch</h3>
-          <p data-i18n="set_ops_desc">Dữ liệu được cập nhật tự động bởi Airflow &amp; dbt.</p>
+          <p data-i18n="set_ops_desc">Dữ liệu kho phim được cập nhật tự động định kỳ.</p>
           <div id="opsStats"></div>
+          <button class="act-btn primary" id="openDataOpsBtn" type="button" style="margin-top:14px;font-size:0.82rem;" data-i18n="set_open_ops">Mở bảng đồng bộ &amp; nạp phim →</button>
         </div>
+      </div>
+    </section>
+
+    <!-- VIEW 4B: DATA MANAGEMENT (SYNC, ADD MOVIES, ACTIVITY LOGS) -->
+    <section id="view-data-ops" class="view">
+      <div class="filter-bar">
+        <div>
+          <h2 class="section-title" data-i18n="ops_page_title" style="margin:0;">QUẢN LÝ DỮ LIỆU</h2>
+          <div id="opsLastRefresh" class="section-meta"></div>
+        </div>
+        <div style="display:flex;align-items:center;flex-wrap:wrap;gap:8px;">
+          <button class="act-btn" id="opsRefreshBtn" type="button" style="padding:7px 13px;font-size:0.82rem;" data-i18n="ops_refresh">Làm mới</button>
+        </div>
+      </div>
+
+      <div id="opsPinBar" class="ops-pin-bar" style="display:none;"></div>
+
+      <div id="opsKpiGrid" class="ops-kpi-grid"></div>
+
+      <!-- Sync Panel -->
+      <div class="ops-panel">
+        <div class="ops-panel-head">
+          <div>
+            <h3 data-i18n="ops_airflow_section">Đồng bộ dữ liệu tự động</h3>
+            <div class="section-meta" data-i18n="ops_airflow_sub">Bật hoặc tạm dừng lịch tự động, bấm đồng bộ ngay khi cần làm mới lịch chiếu và điểm phim.</div>
+          </div>
+          <button class="act-btn" id="opsRefreshPostersBtn" type="button" style="padding:7px 13px;font-size:0.8rem;" data-i18n="ops_refresh_posters">Làm mới ảnh poster</button>
+        </div>
+        <div id="opsAirflowError" style="display:none;margin-bottom:12px;padding:10px 12px;border-radius:8px;background:rgba(239,68,68,0.12);border:1px solid rgba(239,68,68,0.35);color:#fca5a5;font-size:0.82rem;"></div>
+        <div id="opsDagGrid" class="ops-dag-grid"></div>
+      </div>
+
+      <!-- Live Banner when an On-Demand Movie Add / Expansion job is running -->
+      <div id="opsIngestProgress" class="ops-panel" style="display:none;border-color:rgba(59,130,246,0.45);background:rgba(59,130,246,0.07);"></div>
+
+      <!-- Add New Movie Data (Specific Search + Auto Expansion) -->
+      <div class="ops-two-col">
+        <div class="ops-panel ops-search-card">
+          <div class="ops-panel-head" style="margin-bottom:10px;">
+            <div>
+              <h3 data-i18n="ops_add_search_title">Thêm phim lẻ / phim bộ mới</h3>
+              <div class="section-meta" data-i18n="ops_add_search_sub">Tìm theo tên phim để kiểm tra và đưa trực tiếp vào kho CineMatch.</div>
+            </div>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <select id="tmdbSearchType" class="ops-select" style="width:auto;min-width:115px;">
+              <option value="multi" data-i18n="filter_all">Tất cả</option>
+              <option value="movie" data-i18n="filter_movies">Phim lẻ</option>
+              <option value="tv" data-i18n="filter_tv">Phim bộ</option>
+            </select>
+            <div class="ops-input-wrap">
+              <input id="tmdbSearchInput" class="ops-input" type="text" autocomplete="off" placeholder="Nhập tên phim muốn thêm (vd: Interstellar, Oppenheimer)..." />
+              <button id="tmdbSearchClearBtn" class="ops-input-clear" type="button" aria-label="Clear">✕</button>
+            </div>
+            <button class="act-btn primary" id="tmdbSearchBtn" type="button" style="padding:8px 15px;font-size:0.84rem;" data-i18n="ops_tmdb_search_btn">Tìm phim</button>
+          </div>
+          <div id="tmdbSelectedBar" style="display:none;margin-top:12px;padding:10px 12px;border-radius:10px;background:rgba(229,9,20,0.09);border:1px solid rgba(229,9,20,0.35);align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;">
+            <div id="tmdbSelectedPills" class="chips" style="margin:0;flex:1;"></div>
+            <div style="display:flex;gap:6px;">
+              <button class="act-btn" id="tmdbClearSelBtn" type="button" style="padding:6px 10px;font-size:0.78rem;" data-i18n="ops_clear_sel">Bỏ chọn</button>
+              <button class="act-btn primary" id="tmdbIngestSelBtn" type="button" style="padding:6px 14px;font-size:0.82rem;"></button>
+            </div>
+          </div>
+          <div id="tmdbResultsMeta" class="tmdb-results-meta"></div>
+          <div id="tmdbSearchResults" class="tmdb-results"></div>
+        </div>
+
+        <div class="ops-panel" style="margin-bottom:0;display:flex;flex-direction:column;justify-content:space-between;">
+          <div>
+            <div class="ops-panel-head" style="margin-bottom:10px;">
+              <div>
+                <h3 data-i18n="ops_backfill_title">Mở rộng kho phim tự động</h3>
+                <div class="section-meta" data-i18n="ops_backfill_sub">Tự động chọn và nạp thêm các phim nổi bật chưa có trong CineMatch.</div>
+              </div>
+            </div>
+            <div class="ops-field" style="margin-bottom:12px;">
+              <label for="bfMediaType" data-i18n="ops_bf_type_label">Loại tác phẩm muốn nạp thêm</label>
+              <select id="bfMediaType" class="ops-select">
+                <option value="movie" data-i18n="ops_bf_movie_opt">Phim lẻ nổi bật &amp; đánh giá cao</option>
+                <option value="tv" data-i18n="ops_bf_tv_opt">Phim bộ nổi bật &amp; đang phát sóng</option>
+              </select>
+            </div>
+            <div class="ops-field" style="margin-bottom:14px;">
+              <label for="bfLimit" data-i18n="ops_bf_limit_label">Số lượng tác phẩm muốn thêm</label>
+              <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+                <input id="bfLimit" class="ops-input" type="number" min="1" max="500" value="50" style="width:110px;" />
+                <button type="button" class="chip bf-preset" data-val="25">25</button>
+                <button type="button" class="chip bf-preset active" data-val="50">50</button>
+                <button type="button" class="chip bf-preset" data-val="100">100</button>
+                <button type="button" class="chip bf-preset" data-val="250">250</button>
+              </div>
+            </div>
+            <button class="act-btn primary" id="bfRunBtn" type="button" style="width:100%;justify-content:center;padding:10px 14px;" data-i18n="ops_bf_run_btn">Bắt đầu nạp thêm phim</button>
+          </div>
+          <div style="margin-top:16px;padding-top:14px;border-top:1px solid var(--border);">
+            <div style="font-size:0.78rem;font-weight:700;color:#fff;margin-bottom:4px;" data-i18n="ops_recent_added_title">Tác phẩm vừa nạp gần nhất</div>
+            <div id="opsRecentTitles" class="ops-recent-strip"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Activity & Logs Panel -->
+      <div class="ops-panel">
+        <div class="ops-panel-head">
+          <div>
+            <h3 data-i18n="ops_logs_title">Nhật ký cập nhật dữ liệu</h3>
+            <div class="section-meta" data-i18n="ops_logs_sub">Theo dõi thời gian chạy gần nhất, số lượng phim đã thêm và chi tiết từng lần đồng bộ.</div>
+          </div>
+          <div class="top-tabs" id="opsLogTabs">
+            <button class="top-tab active" type="button" data-logtab="pipeline" data-i18n="ops_tab_pipeline">Lịch sử nạp phim</button>
+            <button class="top-tab" type="button" data-logtab="airflow" data-i18n="ops_tab_airflow">Nhật ký đồng bộ</button>
+          </div>
+        </div>
+        <div id="opsLogPipelineWrap"></div>
+        <div id="opsLogAirflowWrap" style="display:none;"></div>
       </div>
     </section>
 
@@ -1256,6 +1768,23 @@
     </div>
   </div>
 
+  <!-- Airflow Task Log Viewer Modal -->
+  <div id="logModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-label="Airflow Task Log">
+    <div class="modal-box" style="max-width:960px;">
+      <div class="modal-head">
+        <div>
+          <strong id="logModalTitle">Airflow Task Log</strong>
+          <div id="logModalSub" style="font-size:0.75rem;color:var(--muted);margin-top:2px;"></div>
+        </div>
+        <div style="display:flex;gap:8px;align-items:center;">
+          <button class="act-btn" id="refreshLogBtn" type="button" style="padding:6px 12px;font-size:0.8rem;" data-i18n="ops_refresh">Làm mới</button>
+          <button class="act-btn" id="closeLogBtn" type="button" style="padding:6px 12px;">✕</button>
+        </div>
+      </div>
+      <pre id="logModalBody" class="log-pre"></pre>
+    </div>
+  </div>
+
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
   <script>
@@ -1265,6 +1794,7 @@
         nav_explore: "Khám phá",
         nav_for_you: "Dành cho bạn",
         nav_library: "Thư viện",
+        nav_data_ops: "Quản lý dữ liệu",
         nav_settings: "Cài đặt",
         exp_title: "KHÁM PHÁ & TÌM KIẾM",
         exp_title_ph: "Tìm theo tên phim hoặc phim bộ...",
@@ -1333,7 +1863,7 @@
         toast_invalid_uuid: "Mã đồng bộ không hợp lệ (cần đúng định dạng UUID).",
         set_reset_btn: "Tạo phiên mới",
         set_ops_title: "Trạng thái dữ liệu CineMatch",
-        set_ops_desc: "Dữ liệu được cập nhật tự động bởi Airflow & dbt.",
+        set_ops_desc: "Dữ liệu kho phim được cập nhật tự động định kỳ.",
         detail_back: "Quay lại",
         detail_watch_trailer: "Xem Trailer YouTube",
         detail_fav: "Yêu thích",
@@ -1356,16 +1886,90 @@
         toast_feedback: "Đã ghi nhận — ưu tiên gợi ý phim tương tự!",
         toast_disliked: "Đã ẩn phim này khỏi danh sách gợi ý!",
         footer_note: "Dự án cá nhân phi thương mại · Phiên ẩn danh, không lưu dữ liệu cá nhân.",
-        ops_total: "Tổng số phim",
-        ops_embedded: "Phim đã nhúng vector",
+        ops_total: "Tổng số tác phẩm",
+        ops_embedded: "Sẵn sàng gợi ý AI",
         ops_now: "Đang chiếu tại rạp",
         ops_up: "Sắp khởi chiếu",
+        set_open_ops: "Mở bảng đồng bộ & nạp phim →",
+        ops_page_title: "QUẢN LÝ DỮ LIỆU",
+        ops_refresh: "Làm mới",
+        ops_airflow_section: "Đồng bộ dữ liệu tự động",
+        ops_airflow_sub: "Bật hoặc tạm dừng lịch tự động, bấm đồng bộ ngay khi cần làm mới lịch chiếu và điểm phim.",
+        ops_refresh_posters: "Làm mới ảnh poster",
+        ops_add_search_title: "Thêm phim lẻ / phim bộ mới",
+        ops_add_search_sub: "Tìm theo tên phim để kiểm tra và đưa trực tiếp vào kho CineMatch.",
+        ops_tmdb_ph: "Nhập tên phim muốn thêm (vd: Interstellar, Oppenheimer)...",
+        ops_tmdb_search_btn: "Tìm phim",
+        ops_clear_sel: "Bỏ chọn",
+        ops_ingest_sel: (n) => `Thêm ${n} phim đã chọn`,
+        ops_backfill_title: "Mở rộng kho phim tự động",
+        ops_backfill_sub: "Tự động chọn và nạp thêm các phim nổi bật chưa có trong CineMatch.",
+        ops_bf_type_label: "Loại tác phẩm muốn nạp thêm",
+        ops_bf_movie_opt: "Phim lẻ nổi bật & đánh giá cao",
+        ops_bf_tv_opt: "Phim bộ nổi bật & đang phát sóng",
+        ops_bf_limit_label: "Số lượng tác phẩm muốn thêm",
+        ops_bf_run_btn: "Bắt đầu nạp thêm phim",
+        ops_recent_added_title: "Tác phẩm vừa nạp gần nhất",
+        ops_logs_title: "Nhật ký cập nhật dữ liệu",
+        ops_logs_sub: "Theo dõi thời gian chạy gần nhất, số lượng phim đã thêm và chi tiết từng lần đồng bộ.",
+        ops_tab_pipeline: "Lịch sử nạp phim",
+        ops_tab_airflow: "Nhật ký đồng bộ",
+        ops_kpi_af: "Hệ thống cập nhật",
+        ops_kpi_af_online: "Đang hoạt động",
+        ops_kpi_af_degraded: "Đang khởi động",
+        ops_kpi_af_offline: "Tạm gián đoạn",
+        ops_kpi_catalog: "Kho phim hiện có",
+        ops_kpi_list_sync: "Đồng bộ lịch chiếu gần nhất",
+        ops_kpi_last_add: "Lần nạp phim mới gần nhất",
+        ops_never: "Chưa có dữ liệu",
+        ops_stale_hint: "Đã quá 2 ngày chưa cập nhật lịch rạp — hãy bấm Đồng bộ ngay!",
+        ops_sync_now: "Đồng bộ ngay",
+        ops_syncing: "Đang đồng bộ...",
+        ops_pause: "Tạm dừng lịch",
+        ops_unpause: "Bật lịch tự động",
+        ops_status_active: "Tự động bật",
+        ops_status_paused: "Đang tạm dừng",
+        ops_schedule: "Lịch chạy",
+        ops_manual_only: "Chạy theo yêu cầu",
+        ops_next_run: "Lần kế tiếp",
+        ops_last_run: "Gần nhất",
+        ops_view_tasks: "Xem chi tiết",
+        ops_in_catalog: "Đã có trong kho",
+        ops_adding_now: "Đang nạp...",
+        ops_already_exists: "Phim này đã có trong kho CineMatch rồi!",
+        ops_already_pending: "Phim này đang trong quá trình nạp, vui lòng đợi giây lát.",
+        ops_select_add: "+ Chọn",
+        ops_selected: "✓ Đã chọn",
+        ops_add_one: "Thêm ngay",
+        ops_no_tmdb_res: "Không tìm thấy phim phù hợp.",
+        ops_tmdb_empty_title: "Tìm kiếm bất kỳ phim lẻ hoặc phim bộ nào",
+        ops_tmdb_empty_desc: "Nhập tên phim ở thanh phía trên để kiểm tra xem phim đã có trong CineMatch chưa, rồi thêm ngay chỉ với 1 lần bấm.",
+        ops_tmdb_results_count: (n, q) => `Tìm thấy ${n} kết quả cho "${q}"`,
+        ops_tmdb_clear_res: "Xóa kết quả",
+        ops_pin_locked: "Chế độ bảo vệ quản trị — Nhập mã quản trị để mở khóa thao tác đồng bộ & thêm phim:",
+        ops_pin_unlocked: "Đã mở khóa quyền quản trị.",
+        ops_pin_ph: "Nhập mã quản trị",
+        ops_pin_unlock: "Mở khóa",
+        ops_pin_lock: "Khóa lại",
+        ops_pin_invalid: "Mã quản trị không đúng.",
+        ops_triggered: (name) => `Đã bắt đầu: ${name}. Hệ thống đang tự cập nhật tiến độ...`,
+        ops_sync_done: (name) => `${name} đã hoàn tất! Dữ liệu mới đã sẵn sàng.`,
+        ops_col_time: "Thời điểm",
+        ops_col_task: "Hoạt động",
+        ops_col_status: "Trạng thái",
+        ops_col_rows: "Kết quả",
+        ops_col_dur: "Thời gian chạy",
+        ops_col_msg: "Ghi chú",
+        ops_col_dag: "Quy trình",
+        ops_col_type: "Hình thức",
+        ops_col_actions: "Chi tiết từng bước",
       },
       en: {
         nav_home: "Home",
         nav_explore: "Explore",
         nav_for_you: "For You",
         nav_library: "My Library",
+        nav_data_ops: "Data Center",
         nav_settings: "Settings",
         exp_title: "EXPLORE & SEARCH",
         exp_title_ph: "Search by movie or TV title...",
@@ -1433,8 +2037,8 @@
         toast_restored: "Library restored successfully!",
         toast_invalid_uuid: "Invalid Sync Code (must be a valid UUID).",
         set_reset_btn: "Start New Session",
-        set_ops_title: "CineMatch Data Platform Status",
-        set_ops_desc: "Continuously refreshed by Apache Airflow & dbt.",
+        set_ops_title: "CineMatch Catalog Status",
+        set_ops_desc: "Catalog data is kept up to date automatically.",
         detail_back: "Back",
         detail_watch_trailer: "Watch YouTube Trailer",
         detail_fav: "Favorite",
@@ -1457,10 +2061,83 @@
         toast_feedback: "Liked — prioritizing similar recommendations!",
         toast_disliked: "Hidden from your recommendations!",
         footer_note: "Personal non-commercial project · Anonymous session, zero PII collected.",
-        ops_total: "Total Movies",
-        ops_embedded: "Embedded Vectors",
+        ops_total: "Total Titles",
+        ops_embedded: "Ready for AI Picks",
         ops_now: "Now Playing",
         ops_up: "Coming Soon",
+        set_open_ops: "Open Sync & Movie Manager →",
+        ops_page_title: "DATA CENTER",
+        ops_refresh: "Refresh",
+        ops_airflow_section: "Automatic Data Sync",
+        ops_airflow_sub: "Enable or pause schedules, or run an immediate sync to refresh theater listings and ratings.",
+        ops_refresh_posters: "Refresh Posters",
+        ops_add_search_title: "Add New Movies & TV Series",
+        ops_add_search_sub: "Search by title to check availability and add titles directly into CineMatch.",
+        ops_tmdb_ph: "Search a title to add (e.g., Interstellar, Oppenheimer)...",
+        ops_tmdb_search_btn: "Search",
+        ops_clear_sel: "Clear",
+        ops_ingest_sel: (n) => `Add ${n} Selected`,
+        ops_backfill_title: "Auto-Expand Catalog",
+        ops_backfill_sub: "Automatically discovers and imports top-rated titles not yet in CineMatch.",
+        ops_bf_type_label: "Title Type",
+        ops_bf_movie_opt: "Top-Rated & Popular Movies",
+        ops_bf_tv_opt: "Top-Rated & Airing TV Series",
+        ops_bf_limit_label: "Number of New Titles",
+        ops_bf_run_btn: "Start Adding Titles",
+        ops_recent_added_title: "Recently Added Titles",
+        ops_logs_title: "Update History & Activity",
+        ops_logs_sub: "Track recent syncs, newly added movie counts, and step-by-step progress.",
+        ops_tab_pipeline: "Ingestion History",
+        ops_tab_airflow: "Sync Activity",
+        ops_kpi_af: "Sync Engine",
+        ops_kpi_af_online: "Online",
+        ops_kpi_af_degraded: "Starting Up",
+        ops_kpi_af_offline: "Offline",
+        ops_kpi_catalog: "Catalog Library",
+        ops_kpi_list_sync: "Latest Theatrical Sync",
+        ops_kpi_last_add: "Latest Movie Addition",
+        ops_never: "No activity yet",
+        ops_stale_hint: "Listings are over 2 days old — click Sync Now to refresh!",
+        ops_sync_now: "Sync Now",
+        ops_syncing: "Syncing...",
+        ops_pause: "Pause Schedule",
+        ops_unpause: "Enable Schedule",
+        ops_status_active: "Auto On",
+        ops_status_paused: "Paused",
+        ops_schedule: "Schedule",
+        ops_manual_only: "On demand",
+        ops_next_run: "Next run",
+        ops_last_run: "Last run",
+        ops_view_tasks: "Details",
+        ops_in_catalog: "Already Added",
+        ops_adding_now: "Adding...",
+        ops_already_exists: "This title is already in CineMatch!",
+        ops_already_pending: "This title is already being added — please wait a moment.",
+        ops_select_add: "+ Select",
+        ops_selected: "✓ Selected",
+        ops_add_one: "Add Now",
+        ops_no_tmdb_res: "No matching titles found.",
+        ops_tmdb_empty_title: "Search for any movie or TV series",
+        ops_tmdb_empty_desc: "Type a title above to check whether it is already in CineMatch, then add it to your catalog in one click.",
+        ops_tmdb_results_count: (n, q) => `Found ${n} results for "${q}"`,
+        ops_tmdb_clear_res: "Clear results",
+        ops_pin_locked: "Admin protection is active — Enter your admin code to unlock sync & catalog actions:",
+        ops_pin_unlocked: "Admin controls unlocked.",
+        ops_pin_ph: "Enter admin code",
+        ops_pin_unlock: "Unlock",
+        ops_pin_lock: "Lock",
+        ops_pin_invalid: "Incorrect admin code.",
+        ops_triggered: (name) => `Started: ${name}. Tracking live progress...`,
+        ops_sync_done: (name) => `${name} completed! Fresh data is now live.`,
+        ops_col_time: "Time",
+        ops_col_task: "Activity",
+        ops_col_status: "Status",
+        ops_col_rows: "Result",
+        ops_col_dur: "Duration",
+        ops_col_msg: "Notes",
+        ops_col_dag: "Process",
+        ops_col_type: "Source",
+        ops_col_actions: "Step Details",
       },
     };
 
@@ -1514,10 +2191,13 @@
       if (epInp) epInp.placeholder = t("exp_person_ph");
       const syncInp = document.getElementById("syncCodeInput");
       if (syncInp) syncInp.placeholder = t("set_sync_placeholder");
+      const tmdbInp = document.getElementById("tmdbSearchInput");
+      if (tmdbInp) tmdbInp.placeholder = t("ops_tmdb_ph");
       document.getElementById("railHome").setAttribute("data-tooltip", t("nav_home"));
       document.getElementById("railExplore").setAttribute("data-tooltip", t("nav_explore"));
       document.getElementById("railForYou").setAttribute("data-tooltip", t("nav_for_you"));
       document.getElementById("railLibrary").setAttribute("data-tooltip", t("nav_library"));
+      document.getElementById("railDataOps").setAttribute("data-tooltip", t("nav_data_ops"));
       document.getElementById("railSettings").setAttribute("data-tooltip", t("nav_settings"));
       document.querySelectorAll(".lang-btn").forEach(b => b.classList.toggle("active", b.dataset.lang === lang));
       document.getElementById("setLangVi").classList.toggle("primary", lang === "vi");
@@ -1528,6 +2208,7 @@
         if (activeView === "explore") { loadExploreGenres(); loadExplore(); }
         if (activeView === "for-you") { loadGenrePickers(); loadForYou(); }
         if (activeView === "library") renderLibrary();
+        if (activeView === "data-ops") loadDataOps();
         if (activeView === "detail" && currentMovieId) loadMovieDetail(currentMovieId);
         if (activeView === "settings") { loadGenrePickers(); loadOpsStats(); }
       });
@@ -2146,6 +2827,7 @@
     function switchView(viewName) {
       if (viewName !== "detail") previousView = viewName;
       activeView = viewName;
+      if (viewName !== "data-ops") stopOpsPolling();
       document.querySelectorAll(".view").forEach(v => v.classList.remove("active"));
       document.getElementById(`view-${viewName}`).classList.add("active");
 
@@ -2158,6 +2840,7 @@
       if (viewName === "explore") { loadExploreGenres(); renderExpPersonPill(); loadExplore(); }
       if (viewName === "for-you") { loadGenrePickers(); loadForYou(); }
       if (viewName === "library") renderLibrary();
+      if (viewName === "data-ops") loadDataOps();
       if (viewName === "settings") { loadGenrePickers(); loadOpsStats(); }
     }
 
@@ -2176,12 +2859,1039 @@
         }
       }
       const target = h.replace("#", "");
-      if (["home", "explore", "for-you", "library", "settings"].includes(target)) {
+      if (["home", "explore", "for-you", "library", "data-ops", "settings"].includes(target)) {
         switchView(target);
       } else {
         switchView("home");
       }
     }
+
+    // =========================================================================
+    // DATA OPS: Airflow Sync, TMDB Ingestion, Activity & Task Log Viewer
+    // =========================================================================
+    let adminPin = sessionStorage.getItem("cinematch_admin_pin") || "";
+    let opsPollTimer = null;
+    let opsActiveLogTab = "pipeline";
+    let opsPrevRunStates = {};
+    let opsLastStatusData = null;
+    let opsActiveLogContext = null;
+    const tmdbSelectedMap = new Map(); // key: `${media_type}:${tmdb_id}` -> item
+
+    function escHtml(str) {
+      return String(str ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function adminHeaders(extra = {}) {
+      const h = { ...extra };
+      if (adminPin) h["X-Admin-Pin"] = adminPin;
+      return h;
+    }
+
+    function formatLocalDateTime(iso) {
+      if (!iso) return "—";
+      const d = new Date(iso);
+      if (Number.isNaN(d.getTime())) return String(iso);
+      return d.toLocaleString(lang === "en" ? "en-GB" : "vi-VN", {
+        year: "numeric",
+        month: "2-digit",
+        day: "2-digit",
+        hour: "2-digit",
+        minute: "2-digit",
+        second: "2-digit",
+        hour12: false,
+      });
+    }
+
+    function formatRelativeTime(iso) {
+      if (!iso) return "";
+      const d = new Date(iso);
+      if (Number.isNaN(d.getTime())) return "";
+      const diffSec = Math.floor((Date.now() - d.getTime()) / 1000);
+      if (diffSec < 0) {
+        const fwdMin = Math.ceil(Math.abs(diffSec) / 60);
+        if (fwdMin < 60) return lang === "en" ? `in ${fwdMin}m` : `sau ${fwdMin} phút`;
+        const fwdHr = Math.round(fwdMin / 60);
+        if (fwdHr < 48) return lang === "en" ? `in ${fwdHr}h` : `sau ${fwdHr} giờ`;
+        return lang === "en" ? `in ${Math.round(fwdHr / 24)}d` : `sau ${Math.round(fwdHr / 24)} ngày`;
+      }
+      if (diffSec < 45) return lang === "en" ? "just now" : "vừa xong";
+      const mins = Math.floor(diffSec / 60);
+      if (mins < 60) return lang === "en" ? `${mins} min ago` : `${mins} phút trước`;
+      const hrs = Math.floor(mins / 60);
+      if (hrs < 48) return lang === "en" ? `${hrs}h ago` : `${hrs} giờ trước`;
+      const days = Math.floor(hrs / 24);
+      return lang === "en" ? `${days} days ago` : `${days} ngày trước`;
+    }
+
+    function formatDurationSec(sec) {
+      if (sec === null || sec === undefined || Number.isNaN(Number(sec))) return "—";
+      const s = Math.max(0, Math.round(Number(sec)));
+      if (s < 60) return `${s}s`;
+      const m = Math.floor(s / 60);
+      const r = s % 60;
+      return `${m}m ${r}s`;
+    }
+
+    const FRIENDLY_TASKS = {
+      fetch_lists: { vi: "Quét danh sách phim rạp", en: "Scan theater listings" },
+      fetch_and_load: { vi: "Cập nhật phim chiếu rạp", en: "Update theatrical movies" },
+      fetch_genres: { vi: "Cập nhật danh mục thể loại", en: "Update movie genres" },
+      refresh_imdb_ratings: { vi: "Cập nhật điểm đánh giá IMDb", en: "Update IMDb ratings" },
+      load_imdb_ratings: { vi: "Cập nhật điểm đánh giá IMDb", en: "Update IMDb ratings" },
+      refresh_tv_series: { vi: "Cập nhật phim bộ mới", en: "Update TV series" },
+      backfill_movies: { vi: "Mở rộng kho phim lẻ", en: "Expand movie catalog" },
+      backfill_tv: { vi: "Mở rộng kho phim bộ", en: "Expand TV series catalog" },
+      ingest_titles: { vi: "Thêm phim theo yêu cầu", en: "Add selected titles" },
+      ingest_bronze: { vi: "Tải dữ liệu phim mới", en: "Download new titles" },
+      dbt_build: { vi: "Chuẩn hóa dữ liệu kho phim", en: "Process catalog data" },
+      dbt_build_refs: { vi: "Chuẩn hóa dữ liệu kho phim", en: "Process catalog data" },
+      embed_movies: { vi: "Cập nhật hệ thống gợi ý AI", en: "Update AI recommendations" },
+      embed_new_titles: { vi: "Cập nhật hệ thống gợi ý AI", en: "Update AI recommendations" },
+      source_freshness: { vi: "Kiểm tra độ mới dữ liệu", en: "Verify data freshness" },
+      refresh_original_posters: { vi: "Làm mới ảnh poster gốc", en: "Refresh original posters" },
+      build_item_neighbors: { vi: "Tối ưu độ tương đồng phim", en: "Optimize movie similarity" },
+      load_movielens: { vi: "Nạp dữ liệu đánh giá cộng đồng", en: "Load community ratings" },
+    };
+
+    const FRIENDLY_DAGS = {
+      tmdb_daily: { vi: "Cập nhật phim chiếu rạp hằng ngày", en: "Daily Theatrical Movies Sync" },
+      weekly_refs: { vi: "Cập nhật điểm IMDb & Phim bộ hằng tuần", en: "Weekly Ratings & TV Series Sync" },
+      catalog_ingest: { vi: "Nạp thêm phim mới", en: "Catalog Expansion" },
+    };
+
+    function friendlyTaskName(taskId) {
+      const m = FRIENDLY_TASKS[taskId];
+      return m ? (m[lang] || m.vi) : taskId;
+    }
+
+    function friendlyDagName(dagId) {
+      const m = FRIENDLY_DAGS[dagId];
+      return m ? (m[lang] || m.vi) : dagId;
+    }
+
+    function friendlySchedule(sched) {
+      if (!sched) return t("ops_manual_only");
+      const s = String(sched).trim();
+      if (s === "0 2 * * *") return lang === "en" ? "Every day at 02:00" : "Hằng ngày lúc 02:00";
+      if (s === "0 3 * * 0") return lang === "en" ? "Every Sunday at 03:00" : "Chủ Nhật hằng tuần lúc 03:00";
+      if (s.toLowerCase().includes("never") || s.toLowerCase().includes("external")) return t("ops_manual_only");
+      return s;
+    }
+
+    function friendlyRunType(rt) {
+      const s = String(rt || "").toLowerCase();
+      if (s === "scheduled") return lang === "en" ? "Scheduled" : "Tự động theo lịch";
+      if (s === "manual") return lang === "en" ? "Manual" : "Chạy thủ công";
+      return s || (lang === "en" ? "Manual" : "Thủ công");
+    }
+
+    function friendlyStateLabel(state) {
+      const s = String(state || "").toLowerCase();
+      const map = {
+        success: { vi: "Hoàn tất", en: "Completed" },
+        running: { vi: "Đang chạy", en: "Running" },
+        queued: { vi: "Đang chờ", en: "Queued" },
+        scheduled: { vi: "Đang chờ", en: "Queued" },
+        failed: { vi: "Có lỗi", en: "Failed" },
+        upstream_failed: { vi: "Bị dừng", en: "Stopped" },
+        paused: { vi: "Tạm dừng", en: "Paused" },
+      };
+      const entry = map[s];
+      return entry ? (entry[lang] || entry.vi) : (lang === "en" ? "Waiting" : "Chờ xử lý");
+    }
+
+    function friendlyPipelineNote(task, msg) {
+      const m = String(msg || "").trim();
+      if (!m) return "—";
+      // Hide raw backend model paths / http_errors=0 noise
+      if (/^http_errors=0$/i.test(m)) return lang === "en" ? "Completed with no errors" : "Hoàn tất, không có lỗi";
+      const errMatch = m.match(/^http_errors=(\d+)$/i);
+      if (errMatch) {
+        const n = Number(errMatch[1]);
+        return lang === "en" ? `${n} title(s) skipped due to network error` : `Bỏ qua ${n} phim do lỗi kết nối`;
+      }
+      if (m.startsWith("model=")) {
+        const sk = m.match(/skipped=(\d+)/i);
+        if (sk) {
+          return lang === "en"
+            ? `${Number(sk[1]).toLocaleString()} unchanged titles skipped`
+            : `Giữ nguyên ${Number(sk[1]).toLocaleString()} phim không thay đổi`;
+        }
+        return lang === "en" ? "AI recommendation index updated" : "Đã cập nhật chỉ mục gợi ý AI";
+      }
+      if (m.includes("movies=") && m.includes("tv=")) {
+        const mm = m.match(/movies=(\d+)/i);
+        const mt = m.match(/tv=(\d+)/i);
+        const titlesPart = m.includes("|") ? m.split("|").slice(1).join("|").trim() : "";
+        const parts = [];
+        if (mm && Number(mm[1]) > 0) parts.push(lang === "en" ? `${mm[1]} movie(s)` : `${mm[1]} phim lẻ`);
+        if (mt && Number(mt[1]) > 0) parts.push(lang === "en" ? `${mt[1]} TV series` : `${mt[1]} phim bộ`);
+        const summary = parts.join(", ");
+        if (summary && titlesPart) return `${summary} · ${titlesPart}`;
+        return titlesPart || summary || "—";
+      }
+      return m;
+    }
+
+    function friendlyRowsResult(r) {
+      const out = r.rows_out;
+      if (out === null || out === undefined) return "—";
+      const n = Number(out);
+      const isCatalogAdd = ["fetch_and_load", "backfill_movies", "backfill_tv", "ingest_titles"].includes(r.task);
+      if (isCatalogAdd) {
+        return lang === "en" ? `+${n.toLocaleString()} titles` : `+${n.toLocaleString()} phim`;
+      }
+      if (r.task === "embed_movies") {
+        return n === 0
+          ? (lang === "en" ? "Up to date" : "Đã đầy đủ")
+          : (lang === "en" ? `${n.toLocaleString()} updated` : `Cập nhật ${n.toLocaleString()} phim`);
+      }
+      return `${n.toLocaleString()}`;
+    }
+
+    function friendlyRunSummary(conf) {
+      if (!conf || typeof conf !== "object" || !Object.keys(conf).length) return "";
+      const mode = conf.mode;
+      if (mode === "add_titles" && Array.isArray(conf.items)) {
+        return lang === "en"
+          ? `Add ${conf.items.length} selected title(s)`
+          : `Thêm ${conf.items.length} phim đã chọn`;
+      }
+      if (mode === "backfill_movies") {
+        return lang === "en"
+          ? `Expand up to ${conf.limit || 50} movies`
+          : `Mở rộng tối đa ${conf.limit || 50} phim lẻ`;
+      }
+      if (mode === "backfill_tv") {
+        return lang === "en"
+          ? `Expand up to ${conf.limit || 50} TV series`
+          : `Mở rộng tối đa ${conf.limit || 50} phim bộ`;
+      }
+      if (mode === "refresh_posters") {
+        return lang === "en" ? "Refresh original posters" : "Làm mới ảnh poster gốc";
+      }
+      return "";
+    }
+
+    function stateBadgeHtml(state) {
+      const s = String(state || "").toLowerCase();
+      let cls = "neutral";
+      if (s === "success") cls = "success";
+      else if (s === "running" || s === "queued" || s === "scheduled") cls = "running";
+      else if (s === "failed" || s === "upstream_failed") cls = "failed";
+      else if (s === "paused") cls = "paused";
+      const dot = cls === "running" ? `<span class="status-dot run"></span>` : "";
+      return `<span class="ops-badge ${cls}">${dot}${escHtml(friendlyStateLabel(s))}</span>`;
+    }
+
+    function stopOpsPolling() {
+      if (opsPollTimer) {
+        clearTimeout(opsPollTimer);
+        opsPollTimer = null;
+      }
+    }
+
+    function scheduleOpsPolling(hasActiveRun) {
+      stopOpsPolling();
+      if (activeView !== "data-ops") return;
+      opsPollTimer = setTimeout(() => loadDataOps(true), hasActiveRun ? 4000 : 20000);
+    }
+
+    function renderPinBar(data) {
+      const bar = document.getElementById("opsPinBar");
+      // Local mode (no ADMIN_PIN set): keep interface clean, hide PIN bar completely
+      if (!data.admin_pin_required) {
+        bar.style.display = "none";
+        return;
+      }
+      bar.style.display = "flex";
+      if (data.admin_unlocked) {
+        bar.className = "ops-pin-bar";
+        bar.innerHTML = `
+          <div style="display:flex;align-items:center;gap:8px;color:#86efac;"><span class="status-dot ok"></span><span>${escHtml(t("ops_pin_unlocked"))}</span></div>
+          <button class="act-btn" id="opsLockBtn" type="button" style="padding:5px 11px;font-size:0.78rem;">${escHtml(t("ops_pin_lock"))}</button>
+        `;
+        document.getElementById("opsLockBtn").onclick = () => {
+          adminPin = "";
+          sessionStorage.removeItem("cinematch_admin_pin");
+          loadDataOps();
+        };
+      } else {
+        bar.className = "ops-pin-bar locked";
+        bar.innerHTML = `
+          <div style="display:flex;align-items:center;gap:8px;color:#fcd34d;"><span class="status-dot warn"></span><span>${escHtml(t("ops_pin_locked"))}</span></div>
+          <div style="display:flex;gap:8px;align-items:center;">
+            <input id="opsPinInput" type="password" class="ops-input" style="width:170px;padding:6px 10px;" placeholder="${escHtml(t("ops_pin_ph"))}" />
+            <button class="act-btn primary" id="opsUnlockBtn" type="button" style="padding:6px 13px;font-size:0.8rem;">${escHtml(t("ops_pin_unlock"))}</button>
+          </div>
+        `;
+        const doUnlock = async () => {
+          const val = document.getElementById("opsPinInput").value.trim();
+          if (!val) return;
+          const res = await fetch("/ops/admin/verify-pin", {
+            method: "POST",
+            headers: { "X-Admin-Pin": val },
+          });
+          if (res.ok) {
+            adminPin = val;
+            sessionStorage.setItem("cinematch_admin_pin", val);
+            showToast(t("ops_pin_unlocked"));
+            loadDataOps();
+          } else {
+            showToast(t("ops_pin_invalid"));
+          }
+        };
+        document.getElementById("opsUnlockBtn").onclick = doUnlock;
+        document.getElementById("opsPinInput").onkeydown = (e) => { if (e.key === "Enter") doUnlock(); };
+      }
+    }
+
+    function renderOpsKpis(data) {
+      const cat = data.catalog || {};
+      const af = (data.airflow && data.airflow.health) || {};
+      const lastAdd = data.latest_movie_added;
+
+      const afHealthy = af.reachable && af.scheduler === "healthy" && af.metadatabase === "healthy";
+      const afDot = afHealthy ? "ok" : (af.reachable ? "warn" : "err");
+      const afLabel = afHealthy ? t("ops_kpi_af_online") : (af.reachable ? t("ops_kpi_af_degraded") : t("ops_kpi_af_offline"));
+      const afSub = af.reachable
+        ? (af.scheduler_heartbeat
+            ? `${lang === "en" ? "Last check" : "Kiểm tra gần nhất"}: <strong>${escHtml(formatRelativeTime(af.scheduler_heartbeat))}</strong>`
+            : (lang === "en" ? "Ready to sync" : "Sẵn sàng đồng bộ"))
+        : (lang === "en" ? "Sync service is currently offline" : "Dịch vụ đồng bộ hiện chưa sẵn sàng");
+
+      const listSyncIso = cat.latest_list_sync_at;
+      const listStale = !listSyncIso || (Date.now() - new Date(listSyncIso).getTime()) > 48 * 3600 * 1000;
+
+      const totalTitles = Number(cat.total_titles || 0);
+      const readyTitles = Number(cat.embedded_titles || 0);
+      const readyPct = totalTitles > 0 ? Math.round((readyTitles / totalTitles) * 100) : 0;
+
+      const addValue = lastAdd
+        ? `+${Number(lastAdd.rows_out || 0).toLocaleString()} ${lang === "en" ? "titles" : "phim"}`
+        : t("ops_never");
+      const addSub = lastAdd
+        ? `${escHtml(friendlyTaskName(lastAdd.task))}<br/>${escHtml(formatLocalDateTime(lastAdd.finished_at))} · <strong>${escHtml(formatRelativeTime(lastAdd.finished_at))}</strong>`
+        : "";
+
+      document.getElementById("opsKpiGrid").innerHTML = `
+        <div class="ops-kpi">
+          <div class="ops-kpi-label"><span class="status-dot ${afDot}"></span>${escHtml(t("ops_kpi_af"))}</div>
+          <div class="ops-kpi-value">${escHtml(afLabel)}</div>
+          <div class="ops-kpi-sub">${afSub}</div>
+        </div>
+        <div class="ops-kpi">
+          <div class="ops-kpi-label">${escHtml(t("ops_kpi_catalog"))}</div>
+          <div class="ops-kpi-value">${totalTitles.toLocaleString()}</div>
+          <div class="ops-kpi-sub">
+            ${escHtml(t("filter_movies"))}: <strong>${Number(cat.total_movies || 0).toLocaleString()}</strong> · ${escHtml(t("filter_tv"))}: <strong>${Number(cat.total_tv || 0).toLocaleString()}</strong><br/>
+            ${escHtml(t("ops_embedded"))}: <strong>${readyPct}%</strong> · ${escHtml(t("badge_now_playing"))}: ${cat.now_playing || 0} · ${escHtml(t("badge_upcoming"))}: ${cat.upcoming || 0}
+          </div>
+        </div>
+        <div class="ops-kpi ${listStale ? "stale" : ""}">
+          <div class="ops-kpi-label"><span class="status-dot ${listStale ? "warn" : "ok"}"></span>${escHtml(t("ops_kpi_list_sync"))}</div>
+          <div class="ops-kpi-value">${listSyncIso ? escHtml(formatRelativeTime(listSyncIso)) : escHtml(t("ops_never"))}</div>
+          <div class="ops-kpi-sub">
+            ${listSyncIso ? escHtml(formatLocalDateTime(listSyncIso)) : ""}
+            ${listStale ? `<br/><span style="color:#fcd34d;">${escHtml(t("ops_stale_hint"))}</span>` : ""}
+          </div>
+        </div>
+        <div class="ops-kpi">
+          <div class="ops-kpi-label">${escHtml(t("ops_kpi_last_add"))}</div>
+          <div class="ops-kpi-value">${addValue}</div>
+          <div class="ops-kpi-sub">${addSub}</div>
+        </div>
+      `;
+    }
+
+    function renderAirflowDags(data) {
+      const errBox = document.getElementById("opsAirflowError");
+      const apiErr = data.airflow && data.airflow.api_error;
+      if (apiErr) {
+        errBox.style.display = "block";
+        errBox.textContent = lang === "en"
+          ? "Unable to reach the sync engine right now. Please try again in a moment."
+          : "Tạm thời không kết nối được tới dịch vụ đồng bộ. Vui lòng thử lại sau giây lát.";
+      } else {
+        errBox.style.display = "none";
+      }
+
+      const grid = document.getElementById("opsDagGrid");
+      const allDags = (data.airflow && data.airflow.dags) || [];
+      const scheduledDags = allDags.filter(d => d.dag_id !== "catalog_ingest");
+      const ingestDag = allDags.find(d => d.dag_id === "catalog_ingest");
+      const canAct = !data.admin_pin_required || data.admin_unlocked;
+
+      // Render live progress banner if an Add Movie / Auto-Expand job is running
+      const ingestBanner = document.getElementById("opsIngestProgress");
+      if (ingestDag && ingestDag.latest_run && ["running", "queued"].includes(ingestDag.latest_run.state)) {
+        const lr = ingestDag.latest_run;
+        const summary = friendlyRunSummary(lr.conf) || friendlyDagName("catalog_ingest");
+        ingestBanner.style.display = "block";
+        ingestBanner.innerHTML = `
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:8px;">
+            <div style="display:flex;align-items:center;gap:10px;">
+              ${stateBadgeHtml(lr.state)}
+              <strong style="font-size:0.92rem;">${escHtml(summary)}</strong>
+            </div>
+            <span style="font-size:0.78rem;color:var(--muted);">${escHtml(formatRelativeTime(lr.start_date || lr.logical_date))}</span>
+          </div>
+          <div class="ops-task-strip">
+            ${(ingestDag.active_tasks || []).map(ti => `
+              <button type="button" class="ops-task-pill" data-log-dag="catalog_ingest" data-log-run="${escHtml(lr.dag_run_id)}" data-log-task="${escHtml(ti.task_id)}" data-log-try="${ti.try_number || 1}">
+                ${stateBadgeHtml(ti.state)} <span>${escHtml(friendlyTaskName(ti.task_id))}</span>
+              </button>
+            `).join("")}
+          </div>
+        `;
+        ingestBanner.querySelectorAll(".ops-task-pill").forEach(btn => {
+          btn.onclick = () => openTaskLogModal(btn.dataset.logDag, btn.dataset.logRun, btn.dataset.logTask, Number(btn.dataset.logTry || 1));
+        });
+      } else {
+        ingestBanner.style.display = "none";
+      }
+
+      grid.innerHTML = scheduledDags.map(d => {
+        const lr = d.latest_run;
+        const isRunning = lr && (lr.state === "running" || lr.state === "queued");
+        const pauseBadge = !d.available
+          ? `<span class="ops-badge neutral">—</span>`
+          : (d.is_paused
+              ? `<span class="ops-badge paused">${escHtml(t("ops_status_paused"))}</span>`
+              : `<span class="ops-badge success">${escHtml(t("ops_status_active"))}</span>`);
+
+        const taskStrip = (d.active_tasks && d.active_tasks.length)
+          ? `<div class="ops-task-strip">
+              ${d.active_tasks.map(ti => `
+                <button type="button" class="ops-task-pill" data-log-dag="${escHtml(d.dag_id)}" data-log-run="${escHtml(lr.dag_run_id)}" data-log-task="${escHtml(ti.task_id)}" data-log-try="${ti.try_number || 1}">
+                  ${stateBadgeHtml(ti.state)} <span>${escHtml(friendlyTaskName(ti.task_id))}</span>
+                </button>
+              `).join("")}
+            </div>`
+          : "";
+
+        const nextLine = d.next_dagrun_create_after && !d.is_paused
+          ? `<div>${escHtml(t("ops_next_run"))}: <strong>${escHtml(formatLocalDateTime(d.next_dagrun_create_after))}</strong> (${escHtml(formatRelativeTime(d.next_dagrun_create_after))})</div>`
+          : "";
+        const lastLine = lr
+          ? `<div>${escHtml(t("ops_last_run"))}: ${stateBadgeHtml(lr.state)} · ${escHtml(formatLocalDateTime(lr.start_date || lr.logical_date))} (${escHtml(formatRelativeTime(lr.start_date || lr.logical_date))})</div>`
+          : `<div>${escHtml(t("ops_last_run"))}: <span style="color:var(--muted);">${escHtml(t("ops_never"))}</span></div>`;
+
+        return `
+          <div class="ops-dag-card">
+            <div class="ops-dag-top">
+              <div>
+                <div class="ops-dag-title">${escHtml(d.title)}</div>
+                <div class="ops-dag-desc">${escHtml(d.description)}</div>
+              </div>
+              ${pauseBadge}
+            </div>
+            <div class="ops-dag-meta">
+              <div>${escHtml(t("ops_schedule"))}: <strong>${escHtml(friendlySchedule(d.schedule))}</strong></div>
+              ${nextLine}
+              ${lastLine}
+            </div>
+            ${taskStrip}
+            <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:auto;padding-top:4px;">
+              <button type="button" class="act-btn primary ops-trigger-btn" data-dag="${escHtml(d.dag_id)}" ${(!d.available || !canAct || isRunning) ? "disabled" : ""} style="padding:7px 13px;font-size:0.8rem;">${isRunning ? escHtml(t("ops_syncing")) : escHtml(t("ops_sync_now"))}</button>
+              <button type="button" class="act-btn ops-pause-btn" data-dag="${escHtml(d.dag_id)}" data-next-paused="${d.is_paused ? "false" : "true"}" ${(!d.available || !canAct) ? "disabled" : ""} style="padding:7px 12px;font-size:0.8rem;">${d.is_paused ? escHtml(t("ops_unpause")) : escHtml(t("ops_pause"))}</button>
+              ${lr ? `<button type="button" class="act-btn ops-view-run-btn" data-dag="${escHtml(d.dag_id)}" data-run="${escHtml(lr.dag_run_id)}" style="padding:7px 11px;font-size:0.78rem;">${escHtml(t("ops_view_tasks"))}</button>` : ""}
+            </div>
+          </div>
+        `;
+      }).join("");
+
+      grid.querySelectorAll(".ops-trigger-btn").forEach(btn => {
+        btn.onclick = () => triggerAirflowDag(btn.dataset.dag, {});
+      });
+      grid.querySelectorAll(".ops-pause-btn").forEach(btn => {
+        btn.onclick = () => toggleAirflowPause(btn.dataset.dag, btn.dataset.nextPaused === "true");
+      });
+      grid.querySelectorAll(".ops-task-pill").forEach(btn => {
+        btn.onclick = () => openTaskLogModal(btn.dataset.logDag, btn.dataset.logRun, btn.dataset.logTask, Number(btn.dataset.logTry || 1));
+      });
+      grid.querySelectorAll(".ops-view-run-btn").forEach(btn => {
+        btn.onclick = () => {
+          switchOpsLogTab("airflow");
+          expandAirflowRunTasks(btn.dataset.dag, btn.dataset.run);
+        };
+      });
+    }
+
+    function renderRecentTitles(titles) {
+      const wrap = document.getElementById("opsRecentTitles");
+      if (!titles || !titles.length) {
+        wrap.innerHTML = `<div style="font-size:0.8rem;color:var(--muted);">${escHtml(t("ops_never"))}</div>`;
+        return;
+      }
+      wrap.innerHTML = titles.map(m => `
+        <div class="ops-recent-item" data-mid="${m.tmdb_id}">
+          ${m.poster_url ? `<img src="${escHtml(m.poster_url)}" alt="" loading="lazy" />` : `<div style="width:34px;height:50px;border-radius:5px;background:#1a1a24;flex-shrink:0;"></div>`}
+          <div style="min-width:0;flex:1;">
+            <div style="font-size:0.79rem;font-weight:700;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escHtml(m.title)}</div>
+            <div style="font-size:0.7rem;color:var(--muted);">${m.media_type === "tv" ? escHtml(t("filter_tv")) : escHtml(t("filter_movies"))} · ${escHtml(formatRelativeTime(m.fetched_at))}</div>
+          </div>
+        </div>
+      `).join("");
+      wrap.querySelectorAll(".ops-recent-item").forEach(el => {
+        el.onclick = () => navigateToMovie(Number(el.dataset.mid));
+      });
+    }
+
+    function renderOpsLogs(data) {
+      const pipeWrap = document.getElementById("opsLogPipelineWrap");
+      const logs = data.pipeline_logs || [];
+      if (!logs.length) {
+        pipeWrap.innerHTML = `<div style="color:var(--muted);font-size:0.85rem;padding:12px 0;">${escHtml(t("ops_never"))}</div>`;
+      } else {
+        pipeWrap.innerHTML = `
+          <div class="ops-table-wrap">
+            <table class="ops-table">
+              <thead>
+                <tr>
+                  <th>${escHtml(t("ops_col_time"))}</th>
+                  <th>${escHtml(t("ops_col_task"))}</th>
+                  <th>${escHtml(t("ops_col_status"))}</th>
+                  <th>${escHtml(t("ops_col_rows"))}</th>
+                  <th>${escHtml(t("ops_col_dur"))}</th>
+                  <th>${escHtml(t("ops_col_msg"))}</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${logs.map(r => `
+                  <tr>
+                    <td style="white-space:nowrap;">
+                      <div>${escHtml(formatLocalDateTime(r.finished_at || r.started_at))}</div>
+                      <div style="font-size:0.72rem;color:var(--muted);">${escHtml(formatRelativeTime(r.finished_at || r.started_at))}</div>
+                    </td>
+                    <td><strong>${escHtml(friendlyTaskName(r.task))}</strong></td>
+                    <td>${stateBadgeHtml(r.status)}</td>
+                    <td style="white-space:nowrap;"><strong style="color:#86efac;">${escHtml(friendlyRowsResult(r))}</strong></td>
+                    <td style="white-space:nowrap;">${escHtml(formatDurationSec(r.duration_sec))}</td>
+                    <td style="max-width:340px;color:#cbd5e1;">${escHtml(friendlyPipelineNote(r.task, r.message))}</td>
+                  </tr>
+                `).join("")}
+              </tbody>
+            </table>
+          </div>
+        `;
+      }
+
+      const afWrap = document.getElementById("opsLogAirflowWrap");
+      const dags = (data.airflow && data.airflow.dags) || [];
+      const allRuns = [];
+      dags.forEach(d => {
+        (d.recent_runs || []).forEach(r => {
+          allRuns.push({ dag_id: d.dag_id, dag_title: d.title, ...r });
+        });
+      });
+      allRuns.sort((a, b) => new Date(b.start_date || b.logical_date || 0) - new Date(a.start_date || a.logical_date || 0));
+
+      if (!allRuns.length) {
+        afWrap.innerHTML = `<div style="color:var(--muted);font-size:0.85rem;padding:12px 0;">${escHtml(t("ops_never"))}</div>`;
+      } else {
+        afWrap.innerHTML = `
+          <div class="ops-table-wrap">
+            <table class="ops-table">
+              <thead>
+                <tr>
+                  <th>${escHtml(t("ops_col_dag"))}</th>
+                  <th>${escHtml(t("ops_col_type"))}</th>
+                  <th>${escHtml(t("ops_col_status"))}</th>
+                  <th>${escHtml(t("ops_col_time"))}</th>
+                  <th>${escHtml(t("ops_col_dur"))}</th>
+                  <th>${escHtml(t("ops_col_actions"))}</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${allRuns.slice(0, 20).map((r, idx) => {
+                  const startMs = r.start_date ? new Date(r.start_date).getTime() : null;
+                  const endMs = r.end_date ? new Date(r.end_date).getTime() : null;
+                  const durSec = (startMs && endMs) ? (endMs - startMs) / 1000 : null;
+                  const subNote = friendlyRunSummary(r.conf);
+                  const rowKey = `af-run-tasks-${idx}`;
+                  return `
+                    <tr>
+                      <td>
+                        <strong>${escHtml(friendlyDagName(r.dag_id))}</strong>
+                        ${subNote ? `<div style="font-size:0.74rem;color:#93c5fd;margin-top:2px;">${escHtml(subNote)}</div>` : ""}
+                      </td>
+                      <td><span class="ops-badge neutral">${escHtml(friendlyRunType(r.run_type))}</span></td>
+                      <td>${stateBadgeHtml(r.state)}</td>
+                      <td style="white-space:nowrap;">
+                        <div>${escHtml(formatLocalDateTime(r.start_date || r.logical_date))}</div>
+                        <div style="font-size:0.72rem;color:var(--muted);">${escHtml(formatRelativeTime(r.start_date || r.logical_date))}</div>
+                      </td>
+                      <td style="white-space:nowrap;">${escHtml(formatDurationSec(durSec))}</td>
+                      <td>
+                        <button type="button" class="act-btn ops-expand-tasks-btn" data-dag="${escHtml(r.dag_id)}" data-run="${escHtml(r.dag_run_id)}" data-target="${rowKey}" style="padding:5px 10px;font-size:0.75rem;">${escHtml(t("ops_view_tasks"))}</button>
+                        <div id="${rowKey}" class="ops-task-strip" style="margin-top:6px;"></div>
+                      </td>
+                    </tr>
+                  `;
+                }).join("")}
+              </tbody>
+            </table>
+          </div>
+        `;
+        afWrap.querySelectorAll(".ops-expand-tasks-btn").forEach(btn => {
+          btn.onclick = () => loadRunTasksInto(btn.dataset.dag, btn.dataset.run, document.getElementById(btn.dataset.target));
+        });
+      }
+    }
+
+    async function loadRunTasksInto(dagId, runId, container) {
+      if (!container) return;
+      container.innerHTML = `<span style="font-size:0.74rem;color:var(--muted);">${lang === "en" ? "Loading..." : "Đang tải..."}</span>`;
+      try {
+        const res = await fetch(`/ops/airflow/dags/${encodeURIComponent(dagId)}/runs/${encodeURIComponent(runId)}/tasks`);
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || "Error");
+        container.innerHTML = (data.tasks || []).map(ti => `
+          <button type="button" class="ops-task-pill" data-log-dag="${escHtml(dagId)}" data-log-run="${escHtml(runId)}" data-log-task="${escHtml(ti.task_id)}" data-log-try="${ti.try_number || 1}">
+            ${stateBadgeHtml(ti.state)} <span>${escHtml(friendlyTaskName(ti.task_id))}</span> <span style="color:var(--muted);">(${escHtml(formatDurationSec(ti.duration))})</span>
+          </button>
+        `).join("");
+        container.querySelectorAll(".ops-task-pill").forEach(p => {
+          p.onclick = () => openTaskLogModal(p.dataset.logDag, p.dataset.logRun, p.dataset.logTask, Number(p.dataset.logTry || 1));
+        });
+      } catch (err) {
+        container.innerHTML = `<span style="font-size:0.74rem;color:#fca5a5;">${escHtml(err.message)}</span>`;
+      }
+    }
+
+    function expandAirflowRunTasks(dagId, runId) {
+      const btn = document.querySelector(`.ops-expand-tasks-btn[data-dag="${CSS.escape(dagId)}"][data-run="${CSS.escape(runId)}"]`);
+      if (btn) {
+        btn.scrollIntoView({ behavior: "smooth", block: "center" });
+        btn.click();
+      }
+    }
+
+    function switchOpsLogTab(tab) {
+      opsActiveLogTab = tab;
+      document.querySelectorAll("#opsLogTabs .top-tab").forEach(b => b.classList.toggle("active", b.dataset.logtab === tab));
+      document.getElementById("opsLogPipelineWrap").style.display = tab === "pipeline" ? "block" : "none";
+      document.getElementById("opsLogAirflowWrap").style.display = tab === "airflow" ? "block" : "none";
+    }
+
+    async function openTaskLogModal(dagId, runId, taskId, tryNumber = 1) {
+      opsActiveLogContext = { dagId, runId, taskId, tryNumber };
+      document.getElementById("logModalTitle").textContent = `${friendlyDagName(dagId)} › ${friendlyTaskName(taskId)}`;
+      document.getElementById("logModalSub").textContent = lang === "en" ? "Detailed execution log" : "Nhật ký chi tiết quá trình chạy";
+      document.getElementById("logModalBody").textContent = lang === "en" ? "Loading log..." : "Đang tải nhật ký...";
+      document.getElementById("logModal").classList.add("open");
+      try {
+        const res = await fetch(
+          `/ops/airflow/dags/${encodeURIComponent(dagId)}/runs/${encodeURIComponent(runId)}/tasks/${encodeURIComponent(taskId)}/log?try_number=${tryNumber}`,
+          { headers: adminHeaders() }
+        );
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || `HTTP ${res.status}`);
+        document.getElementById("logModalBody").textContent = data.log || (lang === "en" ? "(No log output yet)" : "(Chưa có nội dung nhật ký)");
+      } catch (err) {
+        document.getElementById("logModalBody").textContent = `${lang === "en" ? "Unable to load log" : "Không tải được nhật ký"}: ${err.message}`;
+      }
+    }
+
+    function closeLogModal() {
+      document.getElementById("logModal").classList.remove("open");
+    }
+
+    async function loadDataOps(isBackgroundPoll = false) {
+      try {
+        const res = await fetch(`/ops/status?lang=${lang}`, { headers: adminHeaders() });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || "Failed loading status");
+        opsLastStatusData = data;
+
+        // Detect completion of previously running processes
+        let hasActiveRun = false;
+        let catalogIngestFinished = false;
+        let catalogIngestRunning = false;
+        (data.airflow && data.airflow.dags || []).forEach(d => {
+          const lr = d.latest_run;
+          const curState = lr ? `${lr.dag_run_id}:${lr.state}` : "";
+          const prevState = opsPrevRunStates[d.dag_id] || "";
+          if (lr && (lr.state === "running" || lr.state === "queued")) {
+            hasActiveRun = true;
+            if (d.dag_id === "catalog_ingest") catalogIngestRunning = true;
+          }
+          if (isBackgroundPoll && prevState && lr && prevState.startsWith(lr.dag_run_id + ":") && prevState !== curState && lr.state === "success") {
+            showToast(I18N[lang].ops_sync_done(friendlyDagName(d.dag_id)));
+            if (d.dag_id === "catalog_ingest" || d.dag_id === "tmdb_daily") {
+              catalogIngestFinished = true;
+            }
+          }
+          if (curState) opsPrevRunStates[d.dag_id] = curState;
+        });
+
+        // If pending titles just finished ingesting (no active catalog_ingest run), clear pending lock & refresh search badges
+        if (!catalogIngestRunning && pendingIngestKeys.size > 0) {
+          pendingIngestKeys.clear();
+          catalogIngestFinished = true;
+        }
+
+        document.getElementById("opsLastRefresh").textContent =
+          `${lang === "en" ? "Updated" : "Cập nhật lúc"} ${formatLocalDateTime(data.server_time)}`;
+
+        renderPinBar(data);
+        renderOpsKpis(data);
+        renderAirflowDags(data);
+        renderRecentTitles(data.latest_titles || []);
+        renderOpsLogs(data);
+        if (!window._lastTmdbResults && !document.getElementById("tmdbSearchInput").value.trim()) {
+          renderTmdbEmptyState();
+        } else if (catalogIngestFinished && document.getElementById("tmdbSearchInput").value.trim()) {
+          searchTmdbForIngest(true);
+        } else if (window._lastTmdbResults && !isBackgroundPoll) {
+          renderTmdbResults(window._lastTmdbResults, tmdbLastQuery);
+        }
+
+        const canAct = !data.admin_pin_required || data.admin_unlocked;
+        document.getElementById("bfRunBtn").disabled = !canAct;
+        document.getElementById("opsRefreshPostersBtn").disabled = !canAct;
+
+        scheduleOpsPolling(hasActiveRun);
+      } catch (err) {
+        if (!isBackgroundPoll) showToast(err.message);
+        scheduleOpsPolling(false);
+      }
+    }
+
+    async function triggerAirflowDag(dagId, conf = {}) {
+      try {
+        const res = await fetch(`/ops/airflow/dags/${encodeURIComponent(dagId)}/trigger`, {
+          method: "POST",
+          headers: adminHeaders({ "Content-Type": "application/json" }),
+          body: JSON.stringify({ conf, unpause_if_paused: true }),
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || `HTTP ${res.status}`);
+        const label = friendlyRunSummary(conf) || friendlyDagName(dagId);
+        showToast(I18N[lang].ops_triggered(label));
+        loadDataOps();
+      } catch (err) {
+        showToast(err.message);
+      }
+    }
+
+    async function toggleAirflowPause(dagId, isPaused) {
+      try {
+        const res = await fetch(`/ops/airflow/dags/${encodeURIComponent(dagId)}/pause`, {
+          method: "POST",
+          headers: adminHeaders({ "Content-Type": "application/json" }),
+          body: JSON.stringify({ is_paused: isPaused }),
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || `HTTP ${res.status}`);
+        showToast(`${friendlyDagName(dagId)}: ${data.is_paused ? t("ops_status_paused") : t("ops_status_active")}`);
+        loadDataOps();
+      } catch (err) {
+        showToast(err.message);
+      }
+    }
+
+    function renderTmdbSelectedBar() {
+      const bar = document.getElementById("tmdbSelectedBar");
+      const pills = document.getElementById("tmdbSelectedPills");
+      const btn = document.getElementById("tmdbIngestSelBtn");
+      if (tmdbSelectedMap.size === 0) {
+        bar.style.display = "none";
+        return;
+      }
+      bar.style.display = "flex";
+      btn.textContent = I18N[lang].ops_ingest_sel(tmdbSelectedMap.size);
+      pills.innerHTML = "";
+      tmdbSelectedMap.forEach((item, key) => {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.className = "chip active";
+        b.textContent = `${item.title} (${item.media_type === "tv" ? "TV" : "Movie"}) ×`;
+        b.onclick = () => {
+          tmdbSelectedMap.delete(key);
+          renderTmdbSelectedBar();
+          renderTmdbResults(window._lastTmdbResults || []);
+        };
+        pills.appendChild(b);
+      });
+    }
+
+    let tmdbSearchAbortCtrl = null;
+    let tmdbLastQuery = "";
+    const pendingIngestKeys = new Set(); // key: `${media_type}:${tmdb_id}`
+
+    function renderTmdbEmptyState() {
+      window._lastTmdbResults = null;
+      tmdbLastQuery = "";
+      const meta = document.getElementById("tmdbResultsMeta");
+      if (meta) { meta.style.display = "none"; meta.innerHTML = ""; }
+      const wrap = document.getElementById("tmdbSearchResults");
+      if (!wrap) return;
+      const samples = ["Interstellar", "Oppenheimer", "Dune", "Breaking Bad", "Parasite"];
+      wrap.innerHTML = `
+        <div class="tmdb-empty-state">
+          <div class="tmdb-empty-icon">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+          </div>
+          <div class="tmdb-empty-title">${escHtml(t("ops_tmdb_empty_title"))}</div>
+          <div class="tmdb-empty-desc">${escHtml(t("ops_tmdb_empty_desc"))}</div>
+          <div class="tmdb-quick-chips">
+            ${samples.map(s => `<button type="button" class="chip tmdb-sample-chip" data-q="${escHtml(s)}">${escHtml(s)}</button>`).join("")}
+          </div>
+        </div>
+      `;
+      wrap.querySelectorAll(".tmdb-sample-chip").forEach(btn => {
+        btn.onclick = () => {
+          const inp = document.getElementById("tmdbSearchInput");
+          inp.value = btn.dataset.q;
+          syncTmdbClearBtn();
+          searchTmdbForIngest();
+        };
+      });
+    }
+
+    function syncTmdbClearBtn() {
+      const inp = document.getElementById("tmdbSearchInput");
+      const btn = document.getElementById("tmdbSearchClearBtn");
+      if (btn && inp) btn.classList.toggle("visible", inp.value.trim().length > 0);
+    }
+
+    function clearTmdbSearch() {
+      if (tmdbSearchAbortCtrl) {
+        tmdbSearchAbortCtrl.abort();
+        tmdbSearchAbortCtrl = null;
+      }
+      const inp = document.getElementById("tmdbSearchInput");
+      if (inp) inp.value = "";
+      syncTmdbClearBtn();
+      renderTmdbEmptyState();
+    }
+
+    function renderTmdbResults(items, queryText = tmdbLastQuery) {
+      window._lastTmdbResults = items;
+      tmdbLastQuery = queryText;
+      const meta = document.getElementById("tmdbResultsMeta");
+      const wrap = document.getElementById("tmdbSearchResults");
+      if (meta) {
+        meta.style.display = "flex";
+        meta.innerHTML = `
+          <span>${escHtml(I18N[lang].ops_tmdb_results_count(items.length, queryText))}</span>
+          <button type="button" id="tmdbMetaClearBtn" style="background:none;border:none;color:#f87171;font-size:0.77rem;font-weight:600;cursor:pointer;padding:0;">${escHtml(t("ops_tmdb_clear_res"))}</button>
+        `;
+        document.getElementById("tmdbMetaClearBtn").onclick = clearTmdbSearch;
+      }
+      if (!items.length) {
+        wrap.innerHTML = `
+          <div class="tmdb-empty-state">
+            <div class="tmdb-empty-title">${escHtml(t("ops_no_tmdb_res"))}</div>
+            <div class="tmdb-empty-desc">${lang === "en" ? "Try another title or switch between Movies and TV Series." : "Hãy thử từ khóa khác hoặc chuyển đổi giữa Phim lẻ và Phim bộ."}</div>
+          </div>
+        `;
+        return;
+      }
+      wrap.innerHTML = items.map(it => {
+        const key = `${it.media_type}:${it.tmdb_id}`;
+        const isPending = !it.in_catalog && (Boolean(it.is_pending) || pendingIngestKeys.has(key));
+        const isSel = !it.in_catalog && !isPending && tmdbSelectedMap.has(key);
+        const year = it.release_date ? it.release_date.slice(0, 4) : "—";
+        const typeLabel = it.media_type === "tv" ? t("filter_tv") : t("filter_movies");
+        let actionHtml = "";
+        if (it.in_catalog) {
+          actionHtml = `<button type="button" class="act-btn tmdb-open-cat" data-cid="${it.catalog_tmdb_id}" style="padding:6px 10px;font-size:0.76rem;border-color:rgba(34,197,94,0.45);color:#86efac;">✓ ${escHtml(t("ops_in_catalog"))}</button>`;
+        } else if (isPending) {
+          actionHtml = `<span class="ops-badge running" style="padding:6px 11px;font-size:0.74rem;"><span class="status-dot run"></span>${escHtml(t("ops_adding_now"))}</span>`;
+        } else {
+          actionHtml = `<div style="display:flex;gap:6px;flex-shrink:0;">
+              <button type="button" class="act-btn tmdb-toggle-sel ${isSel ? "primary" : ""}" data-key="${escHtml(key)}" style="padding:6px 10px;font-size:0.76rem;">${escHtml(isSel ? t("ops_selected") : t("ops_select_add"))}</button>
+              <button type="button" class="act-btn primary tmdb-add-now" data-tid="${it.tmdb_id}" data-mt="${it.media_type}" style="padding:6px 10px;font-size:0.76rem;">${escHtml(t("ops_add_one"))}</button>
+            </div>`;
+        }
+        return `
+          <div class="tmdb-row ${isSel ? "selected" : ""}">
+            ${it.poster_url ? `<img src="${escHtml(it.poster_url)}" alt="" loading="lazy" />` : `<div style="width:42px;height:62px;border-radius:6px;background:#1a1a24;flex-shrink:0;"></div>`}
+            <div class="tmdb-row-info">
+              <div class="tmdb-row-title">${escHtml(it.title)}</div>
+              <div class="tmdb-row-sub">
+                <span class="ops-badge neutral">${escHtml(typeLabel)}</span>
+                <span>${escHtml(year)}</span>
+                ${it.vote_average ? `<span>★ ${it.vote_average}</span>` : ""}
+              </div>
+              ${it.overview ? `<div style="font-size:0.74rem;color:var(--muted);margin-top:4px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;">${escHtml(it.overview)}</div>` : ""}
+            </div>
+            ${actionHtml}
+          </div>
+        `;
+      }).join("");
+
+      const byKey = new Map(items.map(it => [`${it.media_type}:${it.tmdb_id}`, it]));
+      wrap.querySelectorAll(".tmdb-open-cat").forEach(b => {
+        b.onclick = () => navigateToMovie(Number(b.dataset.cid));
+      });
+      wrap.querySelectorAll(".tmdb-toggle-sel").forEach(b => {
+        b.onclick = () => {
+          const k = b.dataset.key;
+          if (tmdbSelectedMap.has(k)) tmdbSelectedMap.delete(k);
+          else if (byKey.has(k)) tmdbSelectedMap.set(k, byKey.get(k));
+          renderTmdbSelectedBar();
+          renderTmdbResults(items);
+        };
+      });
+      wrap.querySelectorAll(".tmdb-add-now").forEach(b => {
+        b.onclick = () => ingestSelectedTitles([{ tmdb_id: Number(b.dataset.tid), media_type: b.dataset.mt }]);
+      });
+    }
+
+    async function searchTmdbForIngest(silent = false) {
+      const q = document.getElementById("tmdbSearchInput").value.trim();
+      syncTmdbClearBtn();
+      if (!q) {
+        renderTmdbEmptyState();
+        return;
+      }
+      if (tmdbSearchAbortCtrl) tmdbSearchAbortCtrl.abort();
+      tmdbSearchAbortCtrl = new AbortController();
+      const mt = document.getElementById("tmdbSearchType").value;
+      const meta = document.getElementById("tmdbResultsMeta");
+      const wrap = document.getElementById("tmdbSearchResults");
+      if (!silent) {
+        if (meta) meta.style.display = "none";
+        wrap.innerHTML = `<div class="tmdb-empty-state"><div class="tmdb-empty-desc">${lang === "en" ? "Searching..." : "Đang tìm kiếm..."}</div></div>`;
+      }
+      try {
+        const res = await fetch(`/ops/tmdb/search?q=${encodeURIComponent(q)}&media_type=${mt}&lang=${lang}`, {
+          signal: tmdbSearchAbortCtrl.signal,
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || `HTTP ${res.status}`);
+        // If user already cleared the input while request was in flight, stay cleared
+        if (!document.getElementById("tmdbSearchInput").value.trim()) {
+          renderTmdbEmptyState();
+          return;
+        }
+        // Sync pending keys from backend state
+        (data.items || []).forEach(it => {
+          const k = `${it.media_type}:${it.tmdb_id}`;
+          if (it.in_catalog) pendingIngestKeys.delete(k);
+        });
+        renderTmdbResults(data.items || [], q);
+      } catch (err) {
+        if (err && err.name === "AbortError") return;
+        if (!silent) {
+          wrap.innerHTML = `<div class="tmdb-empty-state"><div style="color:#fca5a5;font-size:0.84rem;">${escHtml(err.message)}</div></div>`;
+        }
+      }
+    }
+
+    async function ingestSelectedTitles(itemsList) {
+      if (!itemsList.length) return;
+      // Optimistically mark as pending to prevent double-clicking
+      const keys = itemsList.map(it => `${it.media_type}:${it.tmdb_id}`);
+      keys.forEach(k => {
+        pendingIngestKeys.add(k);
+        tmdbSelectedMap.delete(k);
+      });
+      renderTmdbSelectedBar();
+      if (window._lastTmdbResults) renderTmdbResults(window._lastTmdbResults, tmdbLastQuery);
+
+      try {
+        const res = await fetch("/ops/ingest/titles", {
+          method: "POST",
+          headers: adminHeaders({ "Content-Type": "application/json" }),
+          body: JSON.stringify({ items: itemsList }),
+        });
+        const data = await res.json();
+        if (res.status === 409) {
+          keys.forEach(k => pendingIngestKeys.delete(k));
+          const msg = data.detail === "already_pending" ? t("ops_already_pending") : t("ops_already_exists");
+          showToast(msg);
+          if (document.getElementById("tmdbSearchInput").value.trim()) searchTmdbForIngest(true);
+          return;
+        }
+        if (!res.ok) throw new Error(data.detail || `HTTP ${res.status}`);
+        const addedCount = Number(data.count || itemsList.length);
+        const label = lang === "en" ? `Add ${addedCount} title(s)` : `Thêm ${addedCount} phim đã chọn`;
+        showToast(I18N[lang].ops_triggered(label));
+        loadDataOps();
+      } catch (err) {
+        keys.forEach(k => pendingIngestKeys.delete(k));
+        if (window._lastTmdbResults) renderTmdbResults(window._lastTmdbResults, tmdbLastQuery);
+        showToast(err.message);
+      }
+    }
+
+    async function runBatchBackfill() {
+      const media_type = document.getElementById("bfMediaType").value;
+      const limit = Math.max(1, Math.min(500, Number(document.getElementById("bfLimit").value || 50)));
+      const pages = Math.min(50, Math.max(8, Math.ceil(limit / 12)));
+      try {
+        const res = await fetch("/ops/ingest/backfill", {
+          method: "POST",
+          headers: adminHeaders({ "Content-Type": "application/json" }),
+          body: JSON.stringify({ media_type, limit, pages }),
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || `HTTP ${res.status}`);
+        const label = friendlyRunSummary({ mode: media_type === "tv" ? "backfill_tv" : "backfill_movies", limit });
+        showToast(I18N[lang].ops_triggered(label));
+        loadDataOps();
+      } catch (err) {
+        showToast(err.message);
+      }
+    }
+
+    // Data Ops event listeners
+    document.getElementById("openDataOpsBtn").onclick = () => { location.hash = "#data-ops"; };
+    document.getElementById("opsRefreshBtn").onclick = () => loadDataOps();
+    document.getElementById("opsRefreshPostersBtn").onclick = () => triggerAirflowDag("catalog_ingest", { mode: "refresh_posters" });
+    document.getElementById("tmdbSearchBtn").onclick = searchTmdbForIngest;
+    document.getElementById("tmdbSearchClearBtn").onclick = clearTmdbSearch;
+    document.getElementById("tmdbSearchInput").oninput = () => {
+      syncTmdbClearBtn();
+      if (!document.getElementById("tmdbSearchInput").value.trim()) {
+        clearTmdbSearch();
+      }
+    };
+    document.getElementById("tmdbSearchInput").onkeydown = (e) => {
+      if (e.key === "Enter") searchTmdbForIngest();
+      if (e.key === "Escape") clearTmdbSearch();
+    };
+    document.getElementById("tmdbSearchType").onchange = () => {
+      if (document.getElementById("tmdbSearchInput").value.trim()) searchTmdbForIngest();
+    };
+    document.getElementById("tmdbClearSelBtn").onclick = () => {
+      tmdbSelectedMap.clear();
+      renderTmdbSelectedBar();
+      if (window._lastTmdbResults) renderTmdbResults(window._lastTmdbResults);
+    };
+    document.getElementById("tmdbIngestSelBtn").onclick = () => {
+      const list = Array.from(tmdbSelectedMap.values()).map(it => ({ tmdb_id: it.tmdb_id, media_type: it.media_type }));
+      ingestSelectedTitles(list);
+    };
+    document.querySelectorAll(".bf-preset").forEach(btn => {
+      btn.onclick = () => {
+        document.getElementById("bfLimit").value = btn.dataset.val;
+        document.querySelectorAll(".bf-preset").forEach(b => b.classList.toggle("active", b === btn));
+      };
+    });
+    document.getElementById("bfLimit").oninput = (e) => {
+      document.querySelectorAll(".bf-preset").forEach(b => b.classList.toggle("active", b.dataset.val === String(e.target.value)));
+    };
+    document.getElementById("bfRunBtn").onclick = runBatchBackfill;
+    document.querySelectorAll("#opsLogTabs .top-tab").forEach(btn => {
+      btn.onclick = () => switchOpsLogTab(btn.dataset.logtab);
+    });
+    document.getElementById("closeLogBtn").onclick = closeLogModal;
+    document.getElementById("logModal").onclick = (e) => { if (e.target.id === "logModal") closeLogModal(); };
+    document.getElementById("refreshLogBtn").onclick = () => {
+      if (opsActiveLogContext) {
+        openTaskLogModal(opsActiveLogContext.dagId, opsActiveLogContext.runId, opsActiveLogContext.taskId, opsActiveLogContext.tryNumber);
+      }
+    };
 
     // Event wiring
     document.querySelectorAll("[data-nav]").forEach(btn => {
