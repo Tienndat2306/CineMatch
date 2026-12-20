@@ -1,0 +1,114 @@
+    <!-- VIEW 4B: DATA MANAGEMENT (SYNC, ADD MOVIES, ACTIVITY LOGS) -->
+    <section id="view-data-ops" class="view">
+      <div class="filter-bar">
+        <div>
+          <h2 class="section-title" data-i18n="ops_page_title" style="margin:0;">QUẢN LÝ DỮ LIỆU</h2>
+          <div id="opsLastRefresh" class="section-meta"></div>
+        </div>
+        <div style="display:flex;align-items:center;flex-wrap:wrap;gap:8px;">
+          <button class="act-btn" id="opsRefreshBtn" type="button" style="padding:7px 13px;font-size:0.82rem;" data-i18n="ops_refresh">Làm mới</button>
+        </div>
+      </div>
+
+      <div id="opsPinBar" class="ops-pin-bar" style="display:none;"></div>
+
+      <div id="opsKpiGrid" class="ops-kpi-grid"></div>
+
+      <!-- Sync Panel -->
+      <div class="ops-panel">
+        <div class="ops-panel-head">
+          <div>
+            <h3 data-i18n="ops_airflow_section">Đồng bộ dữ liệu tự động</h3>
+            <div class="section-meta" data-i18n="ops_airflow_sub">Bật hoặc tạm dừng lịch tự động, bấm đồng bộ ngay khi cần làm mới lịch chiếu và điểm phim.</div>
+          </div>
+          <button class="act-btn" id="opsRefreshPostersBtn" type="button" style="padding:7px 13px;font-size:0.8rem;" data-i18n="ops_refresh_posters">Làm mới ảnh poster</button>
+        </div>
+        <div id="opsAirflowError" style="display:none;margin-bottom:12px;padding:10px 12px;border-radius:8px;background:rgba(239,68,68,0.12);border:1px solid rgba(239,68,68,0.35);color:#fca5a5;font-size:0.82rem;"></div>
+        <div id="opsDagGrid" class="ops-dag-grid"></div>
+      </div>
+
+      <!-- Live Banner when an On-Demand Movie Add / Expansion job is running -->
+      <div id="opsIngestProgress" class="ops-panel" style="display:none;border-color:rgba(59,130,246,0.45);background:rgba(59,130,246,0.07);"></div>
+
+      <!-- Add New Movie Data (Specific Search + Auto Expansion) -->
+      <div class="ops-two-col">
+        <div class="ops-panel ops-search-card">
+          <div class="ops-panel-head" style="margin-bottom:10px;">
+            <div>
+              <h3 data-i18n="ops_add_search_title">Thêm phim lẻ / phim bộ mới</h3>
+              <div class="section-meta" data-i18n="ops_add_search_sub">Tìm theo tên phim để kiểm tra và đưa trực tiếp vào kho CineMatch.</div>
+            </div>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <select id="tmdbSearchType" class="ops-select" style="width:auto;min-width:115px;">
+              <option value="multi" data-i18n="filter_all">Tất cả</option>
+              <option value="movie" data-i18n="filter_movies">Phim lẻ</option>
+              <option value="tv" data-i18n="filter_tv">Phim bộ</option>
+            </select>
+            <div class="ops-input-wrap">
+              <input id="tmdbSearchInput" class="ops-input" type="text" autocomplete="off" placeholder="Nhập tên phim muốn thêm (vd: Interstellar, Oppenheimer)..." />
+              <button id="tmdbSearchClearBtn" class="ops-input-clear" type="button" aria-label="Clear">✕</button>
+            </div>
+            <button class="act-btn primary" id="tmdbSearchBtn" type="button" style="padding:8px 15px;font-size:0.84rem;" data-i18n="ops_tmdb_search_btn">Tìm phim</button>
+          </div>
+          <div id="tmdbSelectedBar" style="display:none;margin-top:12px;padding:10px 12px;border-radius:10px;background:rgba(229,9,20,0.09);border:1px solid rgba(229,9,20,0.35);align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;">
+            <div id="tmdbSelectedPills" class="chips" style="margin:0;flex:1;"></div>
+            <div style="display:flex;gap:6px;">
+              <button class="act-btn" id="tmdbClearSelBtn" type="button" style="padding:6px 10px;font-size:0.78rem;" data-i18n="ops_clear_sel">Bỏ chọn</button>
+              <button class="act-btn primary" id="tmdbIngestSelBtn" type="button" style="padding:6px 14px;font-size:0.82rem;"></button>
+            </div>
+          </div>
+          <div id="tmdbResultsMeta" class="tmdb-results-meta"></div>
+          <div id="tmdbSearchResults" class="tmdb-results"></div>
+        </div>
+
+        <div class="ops-panel" style="margin-bottom:0;display:flex;flex-direction:column;justify-content:space-between;">
+          <div>
+            <div class="ops-panel-head" style="margin-bottom:10px;">
+              <div>
+                <h3 data-i18n="ops_backfill_title">Mở rộng kho phim tự động</h3>
+                <div class="section-meta" data-i18n="ops_backfill_sub">Tự động chọn và nạp thêm các phim nổi bật chưa có trong CineMatch.</div>
+              </div>
+            </div>
+            <div class="ops-field" style="margin-bottom:12px;">
+              <label for="bfMediaType" data-i18n="ops_bf_type_label">Loại tác phẩm muốn nạp thêm</label>
+              <select id="bfMediaType" class="ops-select">
+                <option value="movie" data-i18n="ops_bf_movie_opt">Phim lẻ nổi bật &amp; đánh giá cao</option>
+                <option value="tv" data-i18n="ops_bf_tv_opt">Phim bộ nổi bật &amp; đang phát sóng</option>
+              </select>
+            </div>
+            <div class="ops-field" style="margin-bottom:14px;">
+              <label for="bfLimit" data-i18n="ops_bf_limit_label">Số lượng tác phẩm muốn thêm</label>
+              <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+                <input id="bfLimit" class="ops-input" type="number" min="1" max="500" value="50" style="width:110px;" />
+                <button type="button" class="chip bf-preset" data-val="25">25</button>
+                <button type="button" class="chip bf-preset active" data-val="50">50</button>
+                <button type="button" class="chip bf-preset" data-val="100">100</button>
+                <button type="button" class="chip bf-preset" data-val="250">250</button>
+              </div>
+            </div>
+            <button class="act-btn primary" id="bfRunBtn" type="button" style="width:100%;justify-content:center;padding:10px 14px;" data-i18n="ops_bf_run_btn">Bắt đầu nạp thêm phim</button>
+          </div>
+          <div style="margin-top:16px;padding-top:14px;border-top:1px solid var(--border);">
+            <div style="font-size:0.78rem;font-weight:700;color:#fff;margin-bottom:4px;" data-i18n="ops_recent_added_title">Tác phẩm vừa nạp gần nhất</div>
+            <div id="opsRecentTitles" class="ops-recent-strip"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Activity & Logs Panel -->
+      <div class="ops-panel">
+        <div class="ops-panel-head">
+          <div>
+            <h3 data-i18n="ops_logs_title">Nhật ký cập nhật dữ liệu</h3>
+            <div class="section-meta" data-i18n="ops_logs_sub">Theo dõi thời gian chạy gần nhất, số lượng phim đã thêm và chi tiết từng lần đồng bộ.</div>
+          </div>
+          <div class="top-tabs" id="opsLogTabs">
+            <button class="top-tab active" type="button" data-logtab="pipeline" data-i18n="ops_tab_pipeline">Lịch sử nạp phim</button>
+            <button class="top-tab" type="button" data-logtab="airflow" data-i18n="ops_tab_airflow">Nhật ký đồng bộ</button>
+          </div>
+        </div>
+        <div id="opsLogPipelineWrap"></div>
+        <div id="opsLogAirflowWrap" style="display:none;"></div>
+      </div>
+    </section>

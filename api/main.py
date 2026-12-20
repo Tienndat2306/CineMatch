@@ -2,6 +2,7 @@ import base64
 import hmac
 import json
 import os
+import re
 import time
 from collections import defaultdict, deque
 from datetime import date, datetime, timedelta, timezone
@@ -16,7 +17,7 @@ from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 import psycopg
 from fastapi import FastAPI, HTTPException, Query, Request
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse, JSONResponse
+from fastapi.responses import HTMLResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from psycopg.rows import dict_row
 from pydantic import BaseModel, Field
@@ -192,6 +193,127 @@ def _format_utc_offset(dt: datetime) -> str:
 
 _RELEASE_DATES_CACHE: dict[int, tuple[float, list[dict]]] = {}
 _RELEASE_DATES_TTL_SEC = 6 * 3600
+
+_VIDEOS_CACHE: dict[tuple[str, int], tuple[float, list[dict]]] = {}
+_VIDEOS_TTL_SEC = 6 * 3600
+_VIDEO_LANGUAGES_PARAM = "vi,en,ja,ko,zh,fr,de,es,it,th,hi,ru,pt,null"
+
+VIDEO_LANG_LABELS: dict[str, tuple[str, str]] = {
+    "vi": ("Tiếng Việt", "Vietnamese"),
+    "en": ("Tiếng Anh", "English"),
+    "ja": ("Tiếng Nhật", "Japanese"),
+    "ko": ("Tiếng Hàn", "Korean"),
+    "zh": ("Tiếng Trung", "Chinese"),
+    "cn": ("Tiếng Quảng Đông", "Cantonese"),
+    "fr": ("Tiếng Pháp", "French"),
+    "de": ("Tiếng Đức", "German"),
+    "es": ("Tiếng Tây Ban Nha", "Spanish"),
+    "it": ("Tiếng Ý", "Italian"),
+    "th": ("Tiếng Thái", "Thai"),
+    "hi": ("Tiếng Hindi", "Hindi"),
+    "ru": ("Tiếng Nga", "Russian"),
+    "pt": ("Tiếng Bồ Đào Nha", "Portuguese"),
+    "id": ("Tiếng Indonesia", "Indonesian"),
+}
+
+
+def _fetch_tmdb_videos(source_tmdb_id: int, media_type: str = "movie") -> list[dict]:
+    token = os.environ.get("TMDB_API_TOKEN", "").strip()
+    if not token:
+        return []
+    kind = "tv" if media_type == "tv" else "movie"
+    cache_key = (kind, source_tmdb_id)
+    now = time.monotonic()
+    cached = _VIDEOS_CACHE.get(cache_key)
+    if cached and (now - cached[0]) < _VIDEOS_TTL_SEC:
+        return cached[1]
+    try:
+        req = UrlRequest(
+            f"https://api.themoviedb.org/3/{kind}/{source_tmdb_id}/videos?include_video_language={_VIDEO_LANGUAGES_PARAM}",
+            headers={"Authorization": f"Bearer {token}", "accept": "application/json"},
+        )
+        with urlopen(req, timeout=5) as resp:
+            data = json.loads(resp.read().decode("utf-8"))
+        results = data.get("results") or []
+        _VIDEOS_CACHE[cache_key] = (now, results)
+        return results
+    except Exception:
+        return []
+
+
+def build_trailer_options(
+    videos: list[dict] | None,
+    fallback_key: str | None = None,
+    lang: str = "vi",
+    original_language: str | None = None,
+) -> list[dict]:
+    best_by_lang: dict[str, tuple[tuple[int, int, str], dict]] = {}
+    seen_keys: set[str] = set()
+
+    for v in videos or []:
+        if not isinstance(v, dict):
+            continue
+        if v.get("site") != "YouTube":
+            continue
+        vtype = v.get("type")
+        if vtype not in ("Trailer", "Teaser"):
+            continue
+        key = (v.get("key") or "").strip()
+        if not key or key in seen_keys:
+            continue
+        seen_keys.add(key)
+
+        vlang = (v.get("iso_639_1") or "").strip().lower() or "en"
+        score = (
+            1 if vtype == "Trailer" else 0,
+            1 if v.get("official") else 0,
+            str(v.get("published_at") or ""),
+        )
+        prev = best_by_lang.get(vlang)
+        if prev is None or score > prev[0]:
+            best_by_lang[vlang] = (score, v)
+
+    if not best_by_lang:
+        if not fallback_key:
+            return []
+        vi_lbl, en_lbl = VIDEO_LANG_LABELS["vi"]
+        return [
+            {
+                "lang": "vi",
+                "label": en_lbl if lang == "en" else vi_lbl,
+                "key": fallback_key,
+                "name": "Trailer",
+                "type": "Trailer",
+                "official": True,
+            }
+        ]
+
+    primary = "en" if lang == "en" else "vi"
+    secondary = "vi" if lang == "en" else "en"
+    orig = (original_language or "").strip().lower()
+    priority: list[str] = []
+    for code in (primary, secondary, orig):
+        if code and code in best_by_lang and code not in priority:
+            priority.append(code)
+    for code in sorted(best_by_lang.keys()):
+        if code not in priority:
+            priority.append(code)
+
+    out: list[dict] = []
+    for code in priority[:6]:
+        v = best_by_lang[code][1]
+        vi_lbl, en_lbl = VIDEO_LANG_LABELS.get(code, (code.upper(), code.upper()))
+        out.append(
+            {
+                "lang": code,
+                "label": en_lbl if lang == "en" else vi_lbl,
+                "key": (v.get("key") or "").strip(),
+                "name": v.get("name") or "Trailer",
+                "type": v.get("type") or "Trailer",
+                "official": bool(v.get("official")),
+            }
+        )
+    return out
 
 # Priority order for displaying regional release dates
 REGIONAL_PRIORITY_COUNTRIES: list[str] = [
@@ -451,12 +573,28 @@ class PreferencesRequest(BaseModel):
     favorite_people: list[int] | None = None
 
 
+_HTML_INCLUDE_RE = re.compile(r"<!--\s*@include\s+([a-zA-Z0-9_./-]+)\s*-->")
+
+
+def render_index_html() -> str:
+    static_root = STATIC_DIR.resolve()
+    html = (static_root / "index.html").read_text(encoding="utf-8")
+
+    def _replace(match: re.Match) -> str:
+        target = (static_root / match.group(1)).resolve()
+        if not target.is_relative_to(static_root) or not target.is_file():
+            raise FileNotFoundError(f"Missing HTML partial: {match.group(1)}")
+        return target.read_text(encoding="utf-8")
+
+    return _HTML_INCLUDE_RE.sub(_replace, html)
+
+
 @app.get("/", include_in_schema=False)
 def index():
     index_file = STATIC_DIR / "index.html"
     if not index_file.exists():
         return {"message": "CineMatch API is running. Visit /docs for API documentation."}
-    return FileResponse(str(index_file))
+    return HTMLResponse(render_index_html())
 
 
 @app.get("/health")
@@ -499,6 +637,38 @@ def genres(lang: Literal["vi", "en"] = Query(default="vi")):
             return {"items": items}
 
 
+_TITLE_SEARCH_RANK_SQL = """
+CASE
+    WHEN lower(m.title) = lower(%(q_exact)s)
+      OR lower(coalesce(m.title_en, '')) = lower(%(q_exact)s)
+      OR lower(coalesce(m.original_title, '')) = lower(%(q_exact)s) THEN 0
+    WHEN m.title ILIKE %(q_word_space)s OR m.title ILIKE %(q_word_colon)s
+      OR m.title_en ILIKE %(q_word_space)s OR m.title_en ILIKE %(q_word_colon)s
+      OR m.original_title ILIKE %(q_word_space)s OR m.original_title ILIKE %(q_word_colon)s THEN 1
+    WHEN m.title ILIKE %(q_prefix)s
+      OR m.title_en ILIKE %(q_prefix)s
+      OR m.original_title ILIKE %(q_prefix)s THEN 2
+    WHEN m.title ILIKE %(q_mid_word)s OR m.title ILIKE %(q_end_word)s
+      OR m.title_en ILIKE %(q_mid_word)s OR m.title_en ILIKE %(q_end_word)s
+      OR m.original_title ILIKE %(q_mid_word)s OR m.original_title ILIKE %(q_end_word)s THEN 3
+    ELSE 4
+END
+"""
+
+
+def _title_search_params(q_clean: str) -> dict[str, str]:
+    escaped = q_clean.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+    return {
+        "like": f"%{escaped}%",
+        "q_exact": q_clean,
+        "q_word_space": f"{escaped} %",
+        "q_word_colon": f"{escaped}:%",
+        "q_prefix": f"{escaped}%",
+        "q_mid_word": f"% {escaped} %",
+        "q_end_word": f"% {escaped}",
+    }
+
+
 @app.get("/movies/search")
 def search_movies(
     q: str = Query(default="", max_length=120),
@@ -507,15 +677,15 @@ def search_movies(
     media_type: Literal["all", "movie", "tv"] = Query(default="all"),
 ):
     q_clean = q.strip()
-    mt_clause = "" if media_type == "all" else "AND m.media_type = %s"
+    mt_clause = "" if media_type == "all" else "AND m.media_type = %(media_type)s"
+    params: dict[str, Any] = {"limit": limit}
+    if media_type != "all":
+        params["media_type"] = media_type
+
     with get_conn() as conn:
         with conn.cursor(row_factory=dict_row) as cur:
             if q_clean:
-                like = f"%{q_clean}%"
-                params: list = [like, like, like]
-                if media_type != "all":
-                    params.append(media_type)
-                params.append(limit)
+                params.update(_title_search_params(q_clean))
                 cur.execute(
                     f"""
                     SELECT m.tmdb_id, m.source_tmdb_id, m.media_type, m.title, m.title_en,
@@ -524,15 +694,14 @@ def search_movies(
                            m.vote_average, m.imdb_rating, m.poster_path, m.trailer_key, m.showing_status
                     FROM gold.dim_movie m
                     JOIN gold.movie_embedding e USING (tmdb_id)
-                    WHERE (m.title ILIKE %s OR m.title_en ILIKE %s OR m.original_title ILIKE %s)
+                    WHERE (m.title ILIKE %(like)s OR m.title_en ILIKE %(like)s OR m.original_title ILIKE %(like)s)
                       {mt_clause}
-                    ORDER BY m.popularity DESC NULLS LAST
-                    LIMIT %s
+                    ORDER BY {_TITLE_SEARCH_RANK_SQL} ASC, m.popularity DESC NULLS LAST
+                    LIMIT %(limit)s
                     """,
-                    tuple(params),
+                    params,
                 )
             else:
-                params = [media_type, limit] if media_type != "all" else [limit]
                 cur.execute(
                     f"""
                     SELECT m.tmdb_id, m.source_tmdb_id, m.media_type, m.title, m.title_en,
@@ -543,9 +712,9 @@ def search_movies(
                     JOIN gold.movie_embedding e USING (tmdb_id)
                     WHERE 1=1 {mt_clause}
                     ORDER BY m.popularity DESC NULLS LAST
-                    LIMIT %s
+                    LIMIT %(limit)s
                     """,
-                    tuple(params),
+                    params,
                 )
             rows = cur.fetchall()
     return {"items": [format_movie_card(r, lang=lang) for r in rows]}
@@ -571,7 +740,7 @@ def explore_movies(
         where_parts.append(
             "(m.title ILIKE %(like)s OR m.title_en ILIKE %(like)s OR m.original_title ILIKE %(like)s)"
         )
-        params["like"] = f"%{q_clean}%"
+        params.update(_title_search_params(q_clean))
     if media_type != "all":
         where_parts.append("m.media_type = %(media_type)s")
         params["media_type"] = media_type
@@ -591,6 +760,8 @@ def explore_movies(
         order_sql = "m.popularity DESC NULLS LAST, COALESCE(m.imdb_rating, m.vote_average, 0) DESC"
     else:
         order_sql = "COALESCE(m.imdb_rating, m.vote_average, 0) DESC, COALESCE(m.imdb_votes, m.vote_count, 0) DESC"
+    if q_clean:
+        order_sql = f"{_TITLE_SEARCH_RANK_SQL} ASC, {order_sql}"
 
     with get_conn() as conn:
         with conn.cursor(row_factory=dict_row) as cur:
@@ -776,6 +947,7 @@ def movie_detail(tmdb_id: int, lang: Literal["vi", "en"] = Query(default="vi")):
             origin_country: str | None = None
             original_language: str | None = None
             release_dates_results: list[dict] | None = None
+            videos_results: list[dict] | None = None
             raw_table = "bronze.tmdb_tv_raw" if movie.get("media_type") == "tv" else "bronze.tmdb_movie_raw"
             raw_id = movie.get("source_tmdb_id", movie["tmdb_id"])
             try:
@@ -786,7 +958,8 @@ def movie_detail(tmdb_id: int, lang: Literal["vi", "en"] = Query(default="vi")):
                                payload->'production_countries'->0->>'iso_3166_1'
                            ) AS origin_country,
                            payload->>'original_language' AS original_language,
-                           payload->'release_dates'->'results' AS release_dates_results
+                           payload->'release_dates'->'results' AS release_dates_results,
+                           payload->'videos'->'results' AS videos_results
                     FROM {raw_table}
                     WHERE tmdb_id = %s
                     ORDER BY fetched_at DESC
@@ -799,6 +972,7 @@ def movie_detail(tmdb_id: int, lang: Literal["vi", "en"] = Query(default="vi")):
                     origin_country = origin_row.get("origin_country")
                     original_language = origin_row.get("original_language")
                     release_dates_results = origin_row.get("release_dates_results")
+                    videos_results = origin_row.get("videos_results")
             except Exception:
                 pass
 
@@ -818,6 +992,27 @@ def movie_detail(tmdb_id: int, lang: Literal["vi", "en"] = Query(default="vi")):
     tagline = (movie.get("tagline_en") or movie.get("tagline")) if lang == "en" else movie.get("tagline")
     media_type = movie.get("media_type", "movie")
     source_id = movie.get("source_tmdb_id", movie["tmdb_id"])
+
+    bronze_videos = videos_results if isinstance(videos_results, list) else []
+    bronze_yt_langs = {
+        (v.get("iso_639_1") or "").strip().lower()
+        for v in bronze_videos
+        if isinstance(v, dict) and v.get("site") == "YouTube" and v.get("type") in ("Trailer", "Teaser")
+    }
+    # Old bronze rows were fetched with language=vi-VN only; fetch multilingual list on-demand (cached)
+    if len(bronze_yt_langs) < 2:
+        all_videos = _fetch_tmdb_videos(int(source_id), media_type=media_type) + bronze_videos
+    else:
+        all_videos = bronze_videos
+
+    trailers = build_trailer_options(
+        all_videos,
+        fallback_key=movie.get("trailer_key"),
+        lang=lang,
+        original_language=original_language,
+    )
+    primary_trailer_key = trailers[0]["key"] if trailers else movie.get("trailer_key")
+
     release_schedule = build_release_schedule(
         movie.get("release_date"),
         origin_country=origin_country,
@@ -846,12 +1041,13 @@ def movie_detail(tmdb_id: int, lang: Literal["vi", "en"] = Query(default="vi")):
         "imdb_votes": movie.get("imdb_votes"),
         "showing_status": movie.get("showing_status"),
         "poster_url": f"{TMDB_IMG_LARGE}{movie['poster_path']}" if movie.get("poster_path") else None,
-        "trailer_key": movie.get("trailer_key"),
+        "trailer_key": primary_trailer_key,
         "trailer_url": (
-            f"https://www.youtube.com/watch?v={movie['trailer_key']}"
-            if movie.get("trailer_key")
+            f"https://www.youtube.com/watch?v={primary_trailer_key}"
+            if primary_trailer_key
             else None
         ),
+        "trailers": trailers,
         "genres": movie_genres,
         "directors": directors,
         "cast": cast,
@@ -1575,6 +1771,46 @@ def verify_admin_pin_endpoint(request: Request):
     return {"ok": True, "admin_pin_required": bool(get_admin_pin())}
 
 
+_LOG_MORE_SUFFIX_RE = re.compile(r"(\s*\(\+\d+\))$")
+
+
+def _extract_log_titles(message: str | None) -> list[str]:
+    if not message or "|" not in message:
+        return []
+    titles_part = message.split("|", 1)[1].strip()
+    if not titles_part:
+        return []
+    cleaned = _LOG_MORE_SUFFIX_RE.sub("", titles_part).strip()
+    out = [cleaned] if cleaned else []
+    for part in cleaned.split(", "):
+        p = part.strip()
+        if p and p not in out:
+            out.append(p)
+    return out
+
+
+def localize_pipeline_log_message(
+    message: str | None,
+    title_map: dict[str, str],
+    lang: str = "vi",
+) -> str | None:
+    if lang != "en" or not message or "|" not in message or not title_map:
+        return message
+    prefix, raw_titles = message.split("|", 1)
+    titles_part = raw_titles.strip()
+    if not titles_part:
+        return message
+    suffix_match = _LOG_MORE_SUFFIX_RE.search(titles_part)
+    suffix = suffix_match.group(1) if suffix_match else ""
+    body = titles_part[: suffix_match.start()].strip() if suffix_match else titles_part
+
+    if body in title_map:
+        localized = title_map[body]
+    else:
+        localized = ", ".join(title_map.get(p.strip(), p.strip()) for p in body.split(", "))
+    return f"{prefix.rstrip()} | {localized}{suffix}"
+
+
 @app.get("/ops/status")
 def ops_status(request: Request, lang: Literal["vi", "en"] = Query(default="vi")):
     with get_conn() as conn:
@@ -1649,6 +1885,30 @@ def ops_status(request: Request, lang: Literal["vi", "en"] = Query(default="vi")
                 """
             )
             pipeline_logs = cur.fetchall()
+
+            if lang == "en":
+                candidate_titles: list[str] = []
+                for row in pipeline_logs:
+                    candidate_titles.extend(_extract_log_titles(row.get("message")))
+                if latest_movie_added:
+                    candidate_titles.extend(_extract_log_titles(latest_movie_added.get("message")))
+                unique_titles = list(dict.fromkeys(candidate_titles))
+                if unique_titles:
+                    cur.execute(
+                        """
+                        SELECT title, COALESCE(NULLIF(title_en, ''), original_title, title) AS title_en
+                        FROM gold.dim_movie
+                        WHERE title = ANY(%s)
+                        """,
+                        (unique_titles,),
+                    )
+                    title_map = {r["title"]: r["title_en"] for r in cur.fetchall() if r.get("title_en")}
+                    for row in pipeline_logs:
+                        row["message"] = localize_pipeline_log_message(row.get("message"), title_map, lang=lang)
+                    if latest_movie_added:
+                        latest_movie_added["message"] = localize_pipeline_log_message(
+                            latest_movie_added.get("message"), title_map, lang=lang
+                        )
 
     af_health = _fetch_airflow_health()
     dags_out: list[dict[str, Any]] = []

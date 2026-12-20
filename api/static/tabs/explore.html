@@ -1,0 +1,42 @@
+    <!-- VIEW 1B: EXPLORE / SEARCH FULL CATALOG -->
+    <section id="view-explore" class="view">
+      <div class="filter-bar">
+        <div>
+          <h2 class="section-title" data-i18n="exp_title" style="margin:0;">KHÁM PHÁ &amp; TÌM KIẾM</h2>
+          <div id="exploreCount" class="section-meta"></div>
+        </div>
+        <div style="display:flex;align-items:center;flex-wrap:wrap;gap:10px;">
+          <div class="seg-control" id="expMediaFilter" role="group" aria-label="Media type">
+            <button type="button" class="seg-btn active" data-mt="all" data-i18n="filter_all">Tất cả</button>
+            <button type="button" class="seg-btn" data-mt="movie" data-i18n="filter_movies">Phim lẻ</button>
+            <button type="button" class="seg-btn" data-mt="tv" data-i18n="filter_tv">Phim bộ</button>
+          </div>
+          <select id="expSortSelect" style="background:#0a0a0e;color:#fff;border:1px solid var(--border);border-radius:999px;padding:7px 14px;font-size:0.82rem;font-weight:600;cursor:pointer;">
+            <option value="rating" data-i18n="sort_rating">Điểm IMDb cao nhất</option>
+            <option value="newest" data-i18n="sort_newest">Mới nhất</option>
+            <option value="popular" data-i18n="sort_popular">Phổ biến nhất</option>
+          </select>
+        </div>
+      </div>
+
+      <div style="display:flex;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:14px;">
+        <div class="search-box" style="max-width:340px;">
+          <svg class="search-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+          <input id="expTitleInput" type="text" autocomplete="off" placeholder="Tìm theo tên phim..." />
+        </div>
+        <div class="search-box" style="max-width:300px;">
+          <svg class="search-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+          <input id="expPersonInput" type="text" autocomplete="off" placeholder="Lọc theo diễn viên / đạo diễn..." />
+          <div id="expPersonDropdown" class="dropdown"></div>
+        </div>
+        <div id="expPersonPill" class="chips" style="margin-bottom:0;"></div>
+        <button id="expClearBtn" type="button" class="act-btn" style="padding:7px 13px;font-size:0.8rem;" data-i18n="exp_clear">Xóa bộ lọc</button>
+      </div>
+
+      <div id="expGenreChips" class="chips"></div>
+      <div id="expEmpty" class="empty-box" style="display:none;">
+        <h3 data-i18n="exp_empty_title">Không tìm thấy tác phẩm phù hợp</h3>
+        <p data-i18n="exp_empty_desc">Hãy thử bớt thể loại lọc hoặc đổi từ khóa tìm kiếm.</p>
+      </div>
+      <div id="expGrid" class="showcase-grid"></div>
+    </section>

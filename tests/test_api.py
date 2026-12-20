@@ -176,3 +176,111 @@ def test_filter_new_ingest_items_blocks_existing_and_inflight():
     ]
     assert skipped_existing == 1
     assert skipped_pending == 1
+
+
+def test_render_index_html_composes_all_tabs_and_assets():
+    import re
+
+    from api.main import STATIC_DIR, render_index_html
+
+    html = render_index_html()
+    assert "@include" not in html
+    for view_id in (
+        "view-home",
+        "view-explore",
+        "view-for-you",
+        "view-library",
+        "view-settings",
+        "view-data-ops",
+        "view-detail",
+    ):
+        assert f'id="{view_id}"' in html
+
+    for asset in re.findall(r'(?:href|src)="/static/([^"]+)"', html):
+        assert (STATIC_DIR / asset).is_file(), f"Missing static asset: {asset}"
+
+
+def test_build_trailer_options_language_priority_and_fallback():
+    from api.main import build_trailer_options
+
+    videos = [
+        {"site": "Vimeo", "type": "Trailer", "key": "ignored", "iso_639_1": "vi", "official": True},
+        {"site": "YouTube", "type": "Clip", "key": "clip1", "iso_639_1": "en", "official": True},
+        {"site": "YouTube", "type": "Teaser", "key": "en_teaser", "iso_639_1": "en", "official": True},
+        {"site": "YouTube", "type": "Trailer", "key": "en_unofficial", "iso_639_1": "en", "official": False},
+        {"site": "YouTube", "type": "Trailer", "key": "en_official", "iso_639_1": "en", "official": True},
+        {"site": "YouTube", "type": "Trailer", "key": "vi_official", "iso_639_1": "vi", "official": True},
+        {"site": "YouTube", "type": "Trailer", "key": "ja_official", "iso_639_1": "ja", "official": True},
+        {"site": "YouTube", "type": "Trailer", "key": "fr_official", "iso_639_1": "fr", "official": True},
+    ]
+
+    vi_opts = build_trailer_options(videos, lang="vi", original_language="ja")
+    assert [o["lang"] for o in vi_opts] == ["vi", "en", "ja", "fr"]
+    assert vi_opts[0]["key"] == "vi_official"
+    assert vi_opts[0]["label"] == "Tiếng Việt"
+    assert vi_opts[1]["key"] == "en_official"
+    assert vi_opts[1]["label"] == "Tiếng Anh"
+
+    en_opts = build_trailer_options(videos, lang="en", original_language="ja")
+    assert [o["lang"] for o in en_opts] == ["en", "vi", "ja", "fr"]
+    assert en_opts[0]["key"] == "en_official"
+    assert en_opts[0]["label"] == "English"
+    assert en_opts[2]["label"] == "Japanese"
+
+    # Missing vi -> falls back cleanly to en
+    no_vi = [v for v in videos if v["iso_639_1"] != "vi"]
+    fb_en = build_trailer_options(no_vi, lang="vi", original_language="ja")
+    assert fb_en[0]["lang"] == "en"
+    assert fb_en[0]["key"] == "en_official"
+
+    # Empty TMDB list -> falls back to DB trailer_key
+    fb_db = build_trailer_options([], fallback_key="dbKey123", lang="vi")
+    assert len(fb_db) == 1
+    assert fb_db[0]["key"] == "dbKey123"
+
+    # Nothing available -> empty list
+    assert build_trailer_options([], fallback_key=None, lang="vi") == []
+
+
+def test_localize_pipeline_log_message():
+    from api.main import localize_pipeline_log_message
+
+    tmap = {
+        "Gã Hề Ma Quái": "It",
+        "Gã Hề Ma Quái 2": "It Chapter Two",
+        "Kẻ Cắp Giấc Mơ": "Inception",
+        "Thiện, Ác, Tà": "The Good, the Bad and the Ugly",
+    }
+    msg1 = "movies=1, tv=0, errors=0 | Gã Hề Ma Quái"
+    assert localize_pipeline_log_message(msg1, tmap, lang="vi") == msg1
+    assert localize_pipeline_log_message(msg1, tmap, lang="en") == "movies=1, tv=0, errors=0 | It"
+
+    msg_multi = "movies=2, tv=0, errors=0 | Gã Hề Ma Quái 2, Kẻ Cắp Giấc Mơ (+3)"
+    assert (
+        localize_pipeline_log_message(msg_multi, tmap, lang="en")
+        == "movies=2, tv=0, errors=0 | It Chapter Two, Inception (+3)"
+    )
+
+    msg_comma = "movies=1, tv=0, errors=0 | Thiện, Ác, Tà"
+    assert (
+        localize_pipeline_log_message(msg_comma, tmap, lang="en")
+        == "movies=1, tv=0, errors=0 | The Good, the Bad and the Ugly"
+    )
+
+    # Non-title log messages remain untouched
+    assert localize_pipeline_log_message("http_errors=0", tmap, lang="en") == "http_errors=0"
+
+
+def test_title_search_params_escapes_wildcards():
+    from api.main import _title_search_params
+
+    p = _title_search_params("IT")
+    assert p["q_exact"] == "IT"
+    assert p["like"] == "%IT%"
+    assert p["q_word_space"] == "IT %"
+    assert p["q_word_colon"] == "IT:%"
+    assert p["q_prefix"] == "IT%"
+
+    p_esc = _title_search_params("100%_raw")
+    assert p_esc["like"] == r"%100\%\_raw%"
+    assert p_esc["q_exact"] == "100%_raw"

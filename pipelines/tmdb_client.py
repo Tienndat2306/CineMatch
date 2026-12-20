@@ -78,6 +78,7 @@ class TmdbClient:
             language=language,
             append_to_response="credits,keywords,external_ids,videos,translations,release_dates,images",
             include_image_language="en,ja,ko,zh,fr,de,es,it,th,hi,ru,pt,vi,null",
+            include_video_language="vi,en,ja,ko,zh,fr,de,es,it,th,hi,ru,pt,null",
         )
         d["poster_path_vi"] = d.get("poster_path")
         orig_poster = self._pick_original_poster(d)
@@ -113,6 +114,7 @@ class TmdbClient:
             language=language,
             append_to_response="credits,keywords,external_ids,videos,translations,images",
             include_image_language="en,ja,ko,zh,fr,de,es,it,th,hi,ru,pt,vi,null",
+            include_video_language="vi,en,ja,ko,zh,fr,de,es,it,th,hi,ru,pt,null",
         )
         d["poster_path_vi"] = d.get("poster_path")
         orig_poster = self._pick_original_poster(d)

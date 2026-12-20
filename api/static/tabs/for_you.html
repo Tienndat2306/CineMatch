@@ -1,0 +1,36 @@
+    <!-- VIEW 2: FOR YOU (Automatic personalized recommendations) -->
+    <section id="view-for-you" class="view">
+      <div class="filter-bar">
+        <h2 class="section-title" data-i18n="fy_title" style="margin:0;">DÀNH RIÊNG CHO BẠN</h2>
+        <div style="display:flex;align-items:center;flex-wrap:wrap;gap:12px;">
+          <div class="seg-control" id="fyMediaFilter" role="group" aria-label="Media type">
+            <button type="button" class="seg-btn active" data-mt="all" data-i18n="filter_all">Tất cả</button>
+            <button type="button" class="seg-btn" data-mt="movie" data-i18n="filter_movies">Phim lẻ</button>
+            <button type="button" class="seg-btn" data-mt="tv" data-i18n="filter_tv">Phim bộ</button>
+          </div>
+          <label class="toggle-label">
+            <input id="fyOnlyShowing" type="checkbox" />
+            <span data-i18n="fy_only_showing">Chỉ phim đang chiếu &amp; sắp chiếu</span>
+          </label>
+        </div>
+      </div>
+
+      <div style="margin-bottom:8px;font-size:0.82rem;color:var(--muted);" data-i18n="fy_genres_hint">Chọn thể loại yêu thích của bạn (tự động lưu để cá nhân hóa gợi ý):</div>
+      <div id="fyGenreChips" class="chips"></div>
+
+      <div style="margin-bottom:8px;font-size:0.82rem;color:var(--muted);" data-i18n="fy_people_hint">Diễn viên &amp; Đạo diễn yêu thích (bấm để chọn hoặc tìm thêm):</div>
+      <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px;">
+        <div class="search-box" style="max-width:320px;">
+          <svg class="search-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+          <input id="personSearchInput" type="text" autocomplete="off" placeholder="Tìm diễn viên / đạo diễn..." />
+          <div id="personSearchDropdown" class="dropdown"></div>
+        </div>
+        <div id="fyPeoplePills" class="chips" style="margin-bottom:0;"></div>
+      </div>
+      <div id="fyEmpty" class="empty-box" style="display:none;">
+        <h3 data-i18n="fy_empty_title">Chưa có đủ dữ liệu gu phim của bạn</h3>
+        <p data-i18n="fy_empty_desc">Hãy chọn thể loại yêu thích phía trên, hoặc mở trang chi tiết phim bất kỳ và đánh dấu Yêu thích, Đã xem hoặc Đã lưu — hệ thống sẽ tự động gợi ý tại đây.</p>
+        <button class="act-btn primary" type="button" id="fyExploreBtn" data-i18n="fy_explore_btn">Khám phá phim ngay</button>
+      </div>
+      <div id="fyGrid" class="showcase-grid"></div>
+    </section>

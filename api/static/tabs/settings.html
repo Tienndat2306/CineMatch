@@ -1,0 +1,49 @@
+    <!-- VIEW 4: SETTINGS -->
+    <section id="view-settings" class="view">
+      <div class="section-header">
+        <h2 class="section-title" data-i18n="set_title">CÀI ĐẶT</h2>
+      </div>
+      <div class="settings-grid">
+        <div class="settings-card">
+          <h3 data-i18n="set_lang_title">Ngôn ngữ giao diện</h3>
+          <p data-i18n="set_lang_desc">Chuyển đổi tức thì giữa Tiếng Việt và English.</p>
+          <div style="display:flex;gap:10px;">
+            <button class="act-btn" id="setLangVi" type="button">Tiếng Việt (VI)</button>
+            <button class="act-btn" id="setLangEn" type="button">English (EN)</button>
+          </div>
+        </div>
+
+        <div class="settings-card">
+          <h3 data-i18n="set_session_title">Mã đồng bộ thư viện (Không cần tài khoản)</h3>
+          <p data-i18n="set_session_desc">Thư viện phim được lưu trong cơ sở dữ liệu gắn với mã đồng bộ dưới đây. Hãy sao chép mã này và dán sang thiết bị/trình duyệt khác để dùng chung thư viện.</p>
+          <div style="display:flex;align-items:center;gap:8px;margin-bottom:12px;background:#0a0a0e;padding:8px 10px;border-radius:8px;border:1px solid var(--border);">
+            <code id="sessionIdText" style="font-size:0.78rem;color:#e5e7eb;word-break:break-all;flex:1;"></code>
+            <button class="act-btn" id="copySyncBtn" type="button" style="padding:6px 10px;font-size:0.78rem;" data-i18n="set_copy_btn">Sao chép</button>
+          </div>
+          <div style="display:flex;gap:8px;margin-bottom:12px;">
+            <input id="syncCodeInput" type="text" placeholder="Dán mã đồng bộ từ thiết bị khác..." style="flex:1;padding:8px 12px;border-radius:8px;border:1px solid var(--border);background:#0a0a0e;color:#fff;font-size:0.82rem;" />
+            <button class="act-btn primary" id="restoreSyncBtn" type="button" style="padding:8px 14px;font-size:0.82rem;" data-i18n="set_restore_btn">Khôi phục</button>
+          </div>
+          <button class="act-btn" id="resetSessionBtn" type="button" style="font-size:0.8rem;" data-i18n="set_reset_btn">Tạo phiên mới</button>
+        </div>
+
+        <div class="settings-card">
+          <h3 data-i18n="set_genres_title">Thể loại yêu thích của bạn</h3>
+          <p data-i18n="set_genres_desc">Hệ thống ưu tiên gợi ý các phim lẻ và phim bộ thuộc những thể loại bạn đã chọn.</p>
+          <div id="settingsGenreChips" class="chips" style="margin-bottom:0;"></div>
+        </div>
+
+        <div class="settings-card">
+          <h3 data-i18n="set_people_title">Diễn viên &amp; Đạo diễn yêu thích</h3>
+          <p data-i18n="set_people_desc">Tìm hoặc bấm vào tên diễn viên, đạo diễn trên bất kỳ trang phim nào để ưu tiên gợi ý phim có mặt họ.</p>
+          <div id="settingsPeoplePills" class="chips" style="margin-bottom:0;"></div>
+        </div>
+
+        <div class="settings-card">
+          <h3 data-i18n="set_ops_title">Trạng thái dữ liệu CineMatch</h3>
+          <p data-i18n="set_ops_desc">Dữ liệu kho phim được cập nhật tự động định kỳ.</p>
+          <div id="opsStats"></div>
+          <button class="act-btn primary" id="openDataOpsBtn" type="button" style="margin-top:14px;font-size:0.82rem;" data-i18n="set_open_ops">Mở bảng đồng bộ &amp; nạp phim →</button>
+        </div>
+      </div>
+    </section>
